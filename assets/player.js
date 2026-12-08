@@ -2,9 +2,11 @@
 function fitNvaVideo(v,stage){
  const update=()=>{
  if(!stage.isConnected)return;
- const w=stage.clientWidth,h=stage.clientHeight,ratio=16/9;
- const x=Math.max(0,(w-h*ratio)/2),y=Math.max(0,(h-w/ratio)/2);
+ const w=stage.clientWidth,h=stage.clientHeight;
  const actual=v.videoWidth&&v.videoHeight?v.videoWidth/v.videoHeight:16/9;
+ const mobile=matchMedia('(max-width:760px), (pointer:coarse)').matches&&!stage.classList.contains('live-stage');
+ const ratio=mobile?actual:16/9;
+ const x=Math.max(0,(w-h*ratio)/2),y=Math.max(0,(h-w/ratio)/2);
  stage.style.setProperty('--picture-x',Math.max(0,(w-h*actual)/2)+'px');stage.style.setProperty('--picture-y',Math.max(0,(h-w/actual)/2)+'px');
  stage.style.setProperty('--video-x',x+'px');stage.style.setProperty('--video-y',y+'px');
  stage.style.setProperty('--video-width',Math.max(0,w-2*x)+'px');
@@ -17,6 +19,7 @@ function fitNvaVideo(v,stage){
 }
 function installNvaControls(v,stage,live=null,chapters=null){
  fitNvaVideo(v,stage);
+ const tv=document.documentElement.classList.contains('tv-mode');
  const fullscreen=()=>{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen)?.call(document)}else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>{});else if(stage.webkitRequestFullscreen)stage.webkitRequestFullscreen();else v.webkitEnterFullscreen?.()};
  const paths={play:'<path d="m9 5 11 7-11 7Z"/>',pause:'<path d="M8 5v14M16 5v14"/>',back:'<path d="M5 8a8 8 0 1 1-1 8M5 3v5h5"/><text x="12" y="16" class="skip-digit">5</text>',forward:'<path d="M19 8a8 8 0 1 0 1 8M19 3v5h-5"/><text x="12" y="16" class="skip-digit">5</text>',volume:'<path d="m11 5-6 5H2v4h3l6 5ZM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',muted:'<path d="m11 5-6 5H2v4h3l6 5Zm5 4 6 6m0-6-6 6"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',collapse:'<path d="M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5"/>'};const icon=n=>'<svg viewBox="0 0 24 24">'+paths[n]+'</svg>';const fullscreenIcon=bar=>{const b=bar.querySelector('[data-control=expand]');const update=()=>{const full=document.fullscreenElement===stage||document.webkitFullscreenElement===stage;b.innerHTML=icon(full?'collapse':'expand');b.setAttribute('aria-label',full?'Salir de pantalla completa':'Pantalla completa');b.title=b.getAttribute('aria-label')};stage.addEventListener('fullscreenchange',update);stage.addEventListener('webkitfullscreenchange',update);update()};
  if(live){
@@ -29,12 +32,24 @@ function installNvaControls(v,stage,live=null,chapters=null){
  bar.querySelector('[data-control=expand]').onclick=()=>{fullscreen();show()};const key=e=>{if(!stage.isConnected||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]')||e.key.toLowerCase()!=='f'||document.querySelector('.watch-page'))return;e.preventDefault();fullscreen();show()};window.addEventListener('keydown',key);const cleanup=new MutationObserver(()=>{if(!stage.isConnected){window.removeEventListener('keydown',key);clearTimeout(timer);cleanup.disconnect()}});cleanup.observe(document.body,{childList:true,subtree:true});
  for(const event of ['play','pause'])v.addEventListener(event,()=>{sync();show()});stage.addEventListener('pointermove',show);stage.addEventListener('touchstart',show,{passive:true});bar.addEventListener('focusin',show);v.addEventListener('click',()=>{live.toggle();show()});vol.style.setProperty('--range-progress','100%');sync();show();return;
  }
- let started=false;stage.classList.add('initial-buffering');const ready=()=>{started=true;stage.classList.remove('initial-buffering');stage.querySelector('.watch-start-fallback')?.remove()};v.addEventListener('playing',ready,{once:true});
- const bar=document.createElement('div');bar.className='watch-transport';bar.innerHTML='<div class="watch-controls"><button data-control="back" aria-label="Retroceder 5 segundos" class="watch-skip-button">'+icon('back')+'</button><button data-control="play" aria-label="Reproducir">'+icon('play')+'</button><button data-control="forward" aria-label="Avanzar 5 segundos" class="watch-skip-button">'+icon('forward')+'</button><span class="watch-clock">0:00</span><input type="range" class="watch-seek" min="0" max="100" step=".1" value="0" aria-label="Posición del vídeo"><button data-control="volume" aria-label="Silenciar">'+icon('volume')+'</button><input class="watch-volume" type="range" min="0" max="1" step=".01" value="1" aria-label="Volumen"><button data-control="expand" aria-label="Pantalla completa">'+icon('expand')+'</button></div>';stage.append(bar);v.controls=false;fullscreenIcon(bar);
- const seek=bar.querySelector('.watch-seek'),vol=bar.querySelector('.watch-volume'),clock=bar.querySelector('.watch-clock'),play=bar.querySelector('[data-control=play]'),mute=bar.querySelector('[data-control=volume]');let timer;const show=()=>{stage.classList.remove('controls-asleep');clearTimeout(timer);if(!v.paused)timer=setTimeout(()=>{if(!bar.querySelector(':focus-visible')&&!stage.querySelector('.watch-mobile-controls :focus-visible'))stage.classList.add('controls-asleep')},3000)};
- let scrubbing=false;const time=n=>Number.isFinite(n)?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):'0:00';const sync=()=>{if(Number.isFinite(v.duration)){seek.max=v.duration;if(!scrubbing)seek.value=v.currentTime}if(!scrubbing)clock.textContent=time(v.currentTime);clock.title='Duración: '+time(v.duration);seek.style.setProperty('--range-progress',(v.duration?100*Number(seek.value)/v.duration:0)+'%');play.innerHTML=icon(v.paused?'play':'pause');play.setAttribute('aria-label',v.paused?'Reproducir':'Pausar')};const toggle=()=>{if(!started)return;v.paused?v.play().catch(()=>{}):v.pause()};const skip=n=>{if(!started||!Number.isFinite(v.duration))return;const next=Math.max(0,Math.min(v.duration,v.currentTime+n));if(next===v.currentTime)return;v.currentTime=next;feedback.dataset.side=n<0?'left':'right';feedback.textContent=(n<0?'−':'+')+Math.abs(n)+' s';feedback.classList.remove('is-active');void feedback.offsetWidth;feedback.classList.add('is-active');};bar.onclick=e=>{if(!started)return;switch(e.target.closest('button')?.dataset.control){case 'play':toggle();break;case 'back':skip(-5);break;case 'forward':skip(5);break;case 'volume':v.muted=!v.muted;break;case 'expand':fullscreen();break}show()};seek.oninput=()=>{scrubbing=true;clock.textContent=time(Number(seek.value));seek.style.setProperty('--range-progress',(v.duration?100*Number(seek.value)/v.duration:0)+'%');show()};seek.onchange=()=>{scrubbing=false;if(Number.isFinite(v.duration))v.currentTime=Number(seek.value);show()};seek.addEventListener('pointercancel',()=>{scrubbing=false;sync()});vol.oninput=()=>{v.volume=Number(vol.value);v.muted=v.volume===0;show()};v.addEventListener('volumechange',()=>{mute.innerHTML=icon(v.muted?'muted':'volume');vol.value=v.muted?0:v.volume;vol.style.setProperty('--range-progress',(v.muted?0:v.volume*100)+'%')});for(const event of ['play','pause','timeupdate','loadedmetadata','ended'])v.addEventListener(event,sync);for(const event of ['play','pause'])v.addEventListener(event,show);stage.addEventListener('pointermove',show);stage.addEventListener('touchstart',show,{passive:true});let tap=null,lastTouch=-Infinity;
- v.addEventListener('pointerup',e=>{if(!started||e.pointerType!=='touch')return;lastTouch=performance.now();const r=v.getBoundingClientRect(),side=e.clientX<r.left+r.width/2?-1:1;if(tap?.side===side){clearTimeout(tap.timer);tap=null;skip(side*5);show();return}if(tap)clearTimeout(tap.timer);tap={side,timer:setTimeout(()=>{tap=null;if(stage.classList.contains('controls-asleep'))show();else if(!v.paused)stage.classList.add('controls-asleep');else show()},290)}});
- v.addEventListener('click',()=>{if(performance.now()-lastTouch<450)return;toggle();show()});bar.addEventListener('focusin',show);vol.style.setProperty('--range-progress','100%');
+ let started=false;stage.classList.add('initial-buffering');const ready=()=>{started=true;stage.classList.remove('initial-buffering');stage.querySelector('.watch-start-fallback')?.remove()};if(matchMedia('(max-width:760px), (pointer:coarse)').matches)stage.addEventListener('watch-first-frame',ready,{once:true});else v.addEventListener('playing',ready,{once:true});
+ const bar=document.createElement('div');bar.className='watch-transport';bar.innerHTML='<div class="watch-controls"><button data-control="back" aria-label="Retroceder 5 segundos" class="watch-skip-button">'+icon('back')+'</button><button data-control="play" aria-label="Reproducir">'+icon('play')+'</button><button data-control="forward" aria-label="Avanzar 5 segundos" class="watch-skip-button">'+icon('forward')+'</button><span class="watch-clock">0:00</span><input type="range" class="watch-seek" min="0" max="100" step=".1" value="0" aria-label="Posición del vídeo"><span class="watch-clock watch-clock-remaining" title="Tiempo restante">−0:00</span><button data-control="volume" aria-label="Silenciar">'+icon('volume')+'</button><input class="watch-volume" type="range" min="0" max="1" step=".01" value="1" aria-label="Volumen"><button data-control="expand" aria-label="Pantalla completa">'+icon('expand')+'</button></div>';stage.append(bar);v.controls=false;fullscreenIcon(bar);
+ const seek=bar.querySelector('.watch-seek'),vol=bar.querySelector('.watch-volume'),clock=bar.querySelector('.watch-clock'),remaining=bar.querySelector('.watch-clock-remaining'),play=bar.querySelector('[data-control=play]'),mute=bar.querySelector('[data-control=volume]');let timer;const show=()=>{stage.classList.remove('controls-asleep');clearTimeout(timer);if(!v.paused)timer=setTimeout(()=>{if(!bar.querySelector(':focus-visible'))stage.classList.add('controls-asleep')},3000)};
+ const mobile=matchMedia('(max-width:760px), (pointer:coarse)');
+ let scrubbing=false;const time=n=>Number.isFinite(n)?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):'0:00';const updateRemaining=position=>{remaining.textContent='−'+time(Math.max(0,v.duration-position));};const sync=()=>{if(Number.isFinite(v.duration)){seek.max=v.duration;if(!scrubbing)seek.value=v.currentTime}if(!scrubbing){clock.textContent=time(v.currentTime);updateRemaining(v.currentTime)}clock.title='Duración: '+time(v.duration);seek.style.setProperty('--range-progress',(v.duration?100*Number(seek.value)/v.duration:0)+'%');play.innerHTML=icon(v.paused?'play':'pause');play.setAttribute('aria-label',v.paused?'Reproducir':'Pausar')};const toggle=()=>{
+ if(!started&&!mobile.matches&&!tv)return;
+ if(!v.paused){v.pause();return}
+ if(!started&&stage.classList.contains('watch-needs-play')&&(v.readyState<1||stage.dataset.watchRetry==='stalled'))v.load();
+ delete stage.dataset.watchRetry;
+ stage.classList.remove('watch-needs-play');
+ if(!started)stage.dispatchEvent(new Event('watch-start-attempt'));
+ v.play().catch(()=>{if(!started&&mobile.matches)stage.classList.add('watch-needs-play')});
+ };const skip=n=>{if(!started||!Number.isFinite(v.duration))return;const next=Math.max(0,Math.min(v.duration,v.currentTime+n));if(next===v.currentTime)return;v.currentTime=next;feedback.dataset.side=n<0?'left':'right';feedback.textContent=(n<0?'−':'+')+Math.abs(n)+' s';feedback.classList.remove('is-active');void feedback.offsetWidth;feedback.classList.add('is-active');};bar.onclick=e=>{const action=e.target.closest('button')?.dataset.control;if(!started&&(!(mobile.matches||tv)||!['play','expand'].includes(action)))return;switch(action){case 'play':toggle();break;case 'back':skip(-5);break;case 'forward':skip(5);break;case 'volume':v.muted=!v.muted;break;case 'expand':fullscreen();break}show()};seek.oninput=()=>{scrubbing=true;clock.textContent=time(Number(seek.value));updateRemaining(Number(seek.value));seek.style.setProperty('--range-progress',(v.duration?100*Number(seek.value)/v.duration:0)+'%');show()};seek.onchange=()=>{scrubbing=false;if(Number.isFinite(v.duration))v.currentTime=Number(seek.value);show()};seek.addEventListener('pointercancel',()=>{scrubbing=false;sync()});vol.oninput=()=>{v.volume=Number(vol.value);v.muted=v.volume===0;show()};v.addEventListener('volumechange',()=>{mute.innerHTML=icon(v.muted?'muted':'volume');vol.value=v.muted?0:v.volume;vol.style.setProperty('--range-progress',(v.muted?0:v.volume*100)+'%')});for(const event of ['play','pause','timeupdate','loadedmetadata','ended'])v.addEventListener(event,sync);for(const event of ['play','pause'])v.addEventListener(event,show);stage.addEventListener('pointermove',event=>{if(!mobile.matches&&event.pointerType!=='touch')show()});
+ const cleanupTouch=bindNvaVideoSurface(v,stage,mobile,()=>started,show,()=>{
+  if(stage.classList.contains('controls-asleep'))show();
+  else{clearTimeout(timer);stage.classList.add('controls-asleep')}
+ },toggle,skip);
+ bar.addEventListener('focusin',show);vol.style.setProperty('--range-progress','100%');
  if(chapters?.length){
  const chapterControl=document.createElement('div');chapterControl.className='watch-chapter-control';
  const toggleChapter=document.createElement('button');toggleChapter.type='button';toggleChapter.className='watch-chapter-toggle';toggleChapter.setAttribute('aria-expanded','false');toggleChapter.innerHTML='<span>♫</span> Canciones <svg class="watch-chapter-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
@@ -52,5 +67,37 @@ function installNvaControls(v,stage,live=null,chapters=null){
  const pulseState=()=>{if(!started||!interacted||v.readyState<2)return;pulse.innerHTML=icon(v.paused?'pause':'play');pulse.classList.remove('is-active');void pulse.offsetWidth;pulse.classList.add('is-active')};
  v.addEventListener('play',pulseState);v.addEventListener('pause',pulseState);
  const spinner=document.createElement('div');spinner.className='watch-spinner';spinner.hidden=false;stage.append(spinner);for(const e of ['waiting','seeking'])v.addEventListener(e,()=>spinner.hidden=false);for(const e of ['playing','canplay','seeked','pause','ended','error'])v.addEventListener(e,()=>{if(started||e==='error')spinner.hidden=true});
- const key=e=>{if(!stage.isConnected||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;if(e.key.toLowerCase()==='f'){if(!e.repeat){e.preventDefault();fullscreen();show()}return}if(!started||e.target.closest?.('button,a'))return;if(e.code==='Space'){e.preventDefault();mark();toggle()}else if(e.key==='ArrowRight'){e.preventDefault();skip(5)}else if(e.key==='ArrowLeft'){e.preventDefault();skip(-5)}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();v.volume=Math.max(0,Math.min(1,v.volume+(e.key==='ArrowUp'?.05:-.05)))}else return;show()};window.addEventListener('keydown',key);const observer=new MutationObserver(()=>{if(!stage.isConnected){clearTimeout(timer);if(tap)clearTimeout(tap.timer);window.removeEventListener('keydown',key);observer.disconnect()}});observer.observe(document.body,{childList:true});sync();show();
+ const key=e=>{if(!stage.isConnected||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;if(e.key.toLowerCase()==='f'){if(!e.repeat){e.preventDefault();fullscreen();show()}return}if(!started||e.target.closest?.('button,a'))return;if(e.code==='Space'){e.preventDefault();mark();toggle()}else if(e.key==='ArrowRight'){e.preventDefault();skip(5)}else if(e.key==='ArrowLeft'){e.preventDefault();skip(-5)}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();v.volume=Math.max(0,Math.min(1,v.volume+(e.key==='ArrowUp'?.05:-.05)))}else return;show()};window.addEventListener('keydown',key);const observer=new MutationObserver(()=>{if(!stage.isConnected){clearTimeout(timer);cleanupTouch();window.removeEventListener('keydown',key);observer.disconnect()}});observer.observe(document.body,{childList:true});sync();show();
+}
+function bindNvaVideoSurface(video,stage,mobile,ready,show,toggleControls,togglePlayback,skip){
+ const surface=event=>event.target===video||event.target===stage;
+ let touchStart,pendingTap,lastTouch=-Infinity;
+ stage.addEventListener('pointerdown',event=>{
+  if(ready()&&event.pointerType==='touch'&&event.isPrimary&&surface(event))
+   touchStart={id:event.pointerId,x:event.clientX,y:event.clientY};
+ });
+ stage.addEventListener('pointercancel',()=>{touchStart=null});
+ stage.addEventListener('pointerup',event=>{
+  if(touchStart?.id!==event.pointerId)return;
+  const start=touchStart;
+  touchStart=null;
+  lastTouch=performance.now();
+  if(!surface(event)||Math.hypot(event.clientX-start.x,event.clientY-start.y)>18)return;
+  const bounds=video.getBoundingClientRect();
+  const direction=event.clientX<bounds.left+bounds.width/2?-1:1;
+  if(pendingTap?.direction===direction){
+   clearTimeout(pendingTap.timer);
+   pendingTap=null;
+   skip(direction*5);
+   return;
+  }
+  if(pendingTap)clearTimeout(pendingTap.timer);
+  pendingTap={direction,timer:setTimeout(()=>{pendingTap=null;if(stage.isConnected)toggleControls()},290)};
+ });
+ stage.addEventListener('click',event=>{
+  if(!ready()||!surface(event)||event.pointerType==='touch'||performance.now()-lastTouch<450)return;
+  if(mobile.matches)toggleControls();
+  else{togglePlayback();show()}
+ });
+ return ()=>{if(pendingTap)clearTimeout(pendingTap.timer)};
 }
