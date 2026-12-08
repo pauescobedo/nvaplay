@@ -113,7 +113,8 @@ function metadata(t){
 }
 function canTrailer(t){return !!t&&!!user&&!t.upcoming&&(user.role==='admin'&&!user.guest||user.access===null||Array.isArray(user.access)&&user.access.includes(t.id))}
 function canPlay(t){return !!t&&!t.upcoming&&(t.publicPlayback||canTrailer(t))}
-function resumeFor(t){const p=t.hasVideo?progress.find(p=>p.title===t.id&&!p.episode):readEpisodeProgress(t);return p&&!p.finished&&p.time>0&&p.duration>p.time?p:null}
+function hasResumePosition(p,duration=p?.duration){return !!p&&!p.hidden&&!p.finished&&p.time>0&&p.time<duration}
+function resumeFor(t){const p=t.hasVideo?progress.find(p=>p.title===t.id&&!p.episode):readEpisodeProgress(t);return hasResumePosition(p)?p:null}
 function remainingLabel(p){const m=Math.ceil((p.duration-p.time)/60);return m>=60?'Quedan '+Math.floor(m/60)+' h'+(m%60?' '+m%60+' min.':''):(m===1?'Queda 1 min.':'Quedan '+m+' min.')}
 const watchPlayIcon='<svg class="watch-action-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg>';
 function watchButton(t){const p=resumeFor(t);return '<div class="watch-action-group"><button class="primary'+(p?' resume-watch':'')+'" data-watch="'+esc(t.id)+'">'+watchPlayIcon+(p?'Seguir viendo':'Ver ahora')+'</button>'+(p?'<span class="resume-remaining">'+esc(remainingLabel(p))+'</span>':'')+'</div>'}
@@ -492,7 +493,22 @@ function personalHomeRow(kind) {
 function homePersonalSlot(kind) {
  return '<div class="home-personal-slot" data-home-personal="'+kind+'">'+personalHomeRow(kind)+'</div>';
 }
+function refreshHeroWatchAction() {
+ const button=app.querySelector('.hero-actions .watch-action-group [data-watch]');
+ if(!button)return;
+ const title=catalog.find(t=>t.id===button.dataset.watch);
+ if(!title)return;
+ const current=button.closest('.watch-action-group');
+ const template=document.createElement('template');
+ template.innerHTML=watchButton(title);
+ const next=template.content.firstElementChild;
+ if(current.isEqualNode(next))return;
+ const focused=document.activeElement===button;
+ current.replaceWith(next);
+ if(focused)next.querySelector('[data-watch]').focus({preventScroll:true});
+}
 function refreshPersonalView(kind) {
+ if(kind==='progress')refreshHeroWatchAction();
  if(route()==='/'){
   const slot=app.querySelector('[data-home-personal="'+kind+'"]');
   if(!slot)return;
@@ -557,7 +573,7 @@ function render(){if(sessionPending){drawNav();return}if(liveCleanup){liveCleanu
  else app.innerHTML='<section class="page"><h1>Página no encontrada</h1><a href="#/">Inicio</a></section>';
 }
 function orderedEpisodes(t){return [...(t?.episodeDetails||[])].sort((a,b)=>Number(a.number)-Number(b.number))}
-function readEpisodeProgress(t){return progress.find(p=>p.title===t.id&&p.episode)||{}}
+function readEpisodeProgress(t){return progress.find(p=>p.title===t.id&&p.episode&&!p.hidden)||{}}
 function progressRail(history=false,category=null){
  const entries=progress.filter(p=>(history?!(p.history_hidden??p.hidden):!p.hidden&&!p.finished&&p.time>0)&&
   catalog.some(t=>t.id===p.title&&canPlay(t)&&(!category||t.category===category)));
@@ -568,14 +584,20 @@ function progressRail(history=false,category=null){
  return '<section class="section"><div class="section-head"><h2>'+(category||(history?'Historial':'Seguir viendo'))+'</h2></div><div class="rail">'+entries.map(p=>{
   const t=catalog.find(t=>t.id===p.title),e=t.episodeDetails?.find(e=>e.id===p.episode);
   const title=esc(e?episodeLabel(e,t):t.title),pct=Math.max(0,Math.min(100,100*p.time/p.duration));
+  const track=p.hidden?'':'<span class="progress-track"><i style="width:'+pct+'%"></i></span>';
+  const status=p.finished?'<small>Visto</small>':p.hidden?'':'<small>'+esc(remainingLabel(p))+'</small>';
   const remove=showAction?'<button type="button" class="icon progress-action" data-progress-action="'+action+'" data-hide-progress="'+esc(t.id)+'" data-hide-episode="'+esc(p.episode||'')+'" aria-label="'+label+': '+title+'" title="'+label+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>':'';
-  return '<article class="tile progress-tile"><div class="progress-art"><button class="art" data-tooltip="'+title+'" aria-label="'+title+'" data-resume="'+esc(t.id)+'" data-resume-episode="'+esc(p.episode||'')+'"><img src="'+esc(e?.backdrop||artPath(t))+'" alt=""><span class="progress-track"><i style="width:'+pct+'%"></i></span></button>'+remove+'</div><small>'+(p.finished?'Visto':remainingLabel(p))+'</small></article>';
+  return '<article class="tile progress-tile"><div class="progress-art"><button class="art" data-tooltip="'+title+'" aria-label="'+title+'" data-resume="'+esc(t.id)+'" data-resume-episode="'+esc(p.episode||'')+'"><img src="'+esc(e?.backdrop||artPath(t))+'" alt="">'+track+'</button>'+remove+'</div>'+status+'</article>';
  }).join('')+'</div></section>';
 }
 function promoLabel(t){return t?.id==="paranormal-prologo"?"Teaser":t?.id==="mis-amigos"?"Adelanto":"Tráiler"}
 function playerHeading(t,e,trailer=false){const name=String(t?.title||'Vídeo');if(trailer)return '<small>'+esc(name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1'))+'</small><h1>'+esc(promoLabel(t))+'</h1>';if(!e)return '<h1>'+esc(name)+'</h1>'+(t?.id==='the-navies'&&!/^(Tráiler|Teaser) ·/.test(name)?'<small class="watch-concert-date">21 de noviembre de 2026</small>':'');const series=name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1');const ep=String(e.title||'').replace(/^[✪★☆⭐🌟]+\s*/u,'');return '<small>'+esc(series)+'</small><h1>'+esc(episodeLabel(e,t))+'</h1>'}
-function returnToPlaybackOrigin(hash){
+function returnToPlaybackOrigin(hash,page,close){
+ if(page.dataset.returning)return;
+ page.dataset.returning='1';
+ // Keep the player visible until hashchange has rendered the destination.
  if(hash&&hash!==location.hash)location.hash=hash;
+ else close();
 }
 async function requestPlayback(t,episodeId=null,alternate=false,trailer=false,returnHash=null){
  if(!t)return;
@@ -583,8 +605,8 @@ async function requestPlayback(t,episodeId=null,alternate=false,trailer=false,re
  returnHash??=route().startsWith('/titulo/')?location.hash:'#/titulo/'+t.id;
  if(!(trailer?canTrailer(t):canPlay(t))){if(!user)openAccount();return}const pending=document.createElement('section');pending.className='watch-page watch-pending';pending.setAttribute('aria-label','Reproductor NVA Play');const ep=t.episodeDetails?.find(e=>e.id===episodeId);
  pending.innerHTML='<div class="watch-stage"><div class="watch-overlay"><button type="button" class="watch-back" aria-label="Volver" title="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></button><div class="watch-heading">'+playerHeading(t,ep,trailer)+'</div></div><div class="watch-spinner" role="status" aria-label="Cargando vídeo"></div><div class="watch-pending-error" hidden></div></div>';
- const close=()=>{pending.remove();document.body.classList.remove('watch-open');window.removeEventListener('hashchange',close);window.removeEventListener('keydown',escape);window.removeEventListener('pagehide',close)};const back=()=>{close();returnToPlaybackOrigin(returnHash)};const escape=e=>{if(e.key==='Escape')back()};pending.querySelector('.watch-back').onclick=back;document.body.append(pending);document.body.classList.add('watch-open');window.addEventListener('hashchange',close);window.addEventListener('keydown',escape);window.addEventListener('pagehide',close,{once:true});
- try{const r=await accountRequest(trailer?'/trailer':'/play',{id:t.id,alternate,...(episodeId?{episode:episodeId}:{})});if(!pending.isConnected)return;close();play(r.url,t,episodeId,{alternate,hasAlternate:r.hasAlternate,trailer,returnHash})}catch(e){if(!pending.isConnected)return;pending.querySelector('.watch-spinner').hidden=true;const err=pending.querySelector('.watch-pending-error');err.hidden=false;err.textContent=e.message;const retry=document.createElement('button');retry.className='primary';retry.textContent='Reintentar';retry.onclick=()=>{close();requestPlayback(t,episodeId,alternate,trailer,returnHash)};const actions=document.createElement('div');actions.className='watch-error-actions';actions.append(retry);if(!alternate&&e.hasAlternate!==false){const other=document.createElement('button');other.className='secondary';other.textContent='Servidor alternativo';other.onclick=()=>{close();requestPlayback(t,episodeId,true,trailer,returnHash)};actions.append(other)}err.append(actions)}
+ const close=()=>{pending.remove();document.body.classList.remove('watch-open');window.removeEventListener('hashchange',close);window.removeEventListener('keydown',escape);window.removeEventListener('pagehide',close)};const back=()=>returnToPlaybackOrigin(returnHash,pending,close);const escape=e=>{if(e.key==='Escape')back()};pending.querySelector('.watch-back').onclick=back;document.body.append(pending);document.body.classList.add('watch-open');window.addEventListener('hashchange',close);window.addEventListener('keydown',escape);window.addEventListener('pagehide',close,{once:true});
+ try{const r=await accountRequest(trailer?'/trailer':'/play',{id:t.id,alternate,...(episodeId?{episode:episodeId}:{})});if(!pending.isConnected||pending.dataset.returning)return;close();play(r.url,t,episodeId,{alternate,hasAlternate:r.hasAlternate,trailer,returnHash})}catch(e){if(!pending.isConnected||pending.dataset.returning)return;pending.querySelector('.watch-spinner').hidden=true;const err=pending.querySelector('.watch-pending-error');err.hidden=false;err.textContent=e.message;const retry=document.createElement('button');retry.className='primary';retry.textContent='Reintentar';retry.onclick=()=>{close();requestPlayback(t,episodeId,alternate,trailer,returnHash)};const actions=document.createElement('div');actions.className='watch-error-actions';actions.append(retry);if(!alternate&&e.hasAlternate!==false){const other=document.createElement('button');other.className='secondary';other.textContent='Servidor alternativo';other.onclick=()=>{close();requestPlayback(t,episodeId,true,trailer,returnHash)};actions.append(other)}err.append(actions)}
 }
 function play(url,t=null,episodeId=null,options={}){
  if(!/^https?:\/\//i.test(url))return;
@@ -630,7 +652,7 @@ function play(url,t=null,episodeId=null,options={}){
   }catch(error){alert(error.message)}
   finally{marking=false}
  };
- const resume=()=>{if(previous&&!previous.finished&&previous.time>0&&previous.time<v.duration)v.currentTime=previous.time};
+ const resume=()=>{if(hasResumePosition(previous,v.duration))v.currentTime=previous.time};
  if(mobileWatch)v.addEventListener('playing',resume,{once:true});
  else v.addEventListener('loadedmetadata',resume);
  savePlayback=persist;window.addEventListener('pagehide',savePlayback);v.addEventListener('playing',()=>{started=true});v.addEventListener('timeupdate',()=>{if(Date.now()-last>30000){last=Date.now();persist()}});v.addEventListener('pause',persist);v.addEventListener('ended',persist);
@@ -643,7 +665,7 @@ function play(url,t=null,episodeId=null,options={}){
   if(v.tagName==='VIDEO')stage.addEventListener('watch-first-frame',startAge,{once:true});
  }else v.addEventListener(v.tagName==='VIDEO'?'playing':'load',startAge,{once:true});
  const close=document.createElement('button');close.className='watch-back';close.type='button';close.setAttribute('aria-label','Volver');close.title='Volver';close.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg>';
- const stopVideo=()=>{v.pause?.();if(v.tagName==='VIDEO'){v.removeAttribute('src');v.load()}};const closePage=()=>{d.dispatchEvent(new Event("watch-close"));clearTimeout(ageTimer);savePlayback();window.removeEventListener('pagehide',savePlayback);window.removeEventListener('pagehide',closePage);stopVideo();d.remove();document.body.classList.remove('watch-open');refreshPersonalView('progress');window.removeEventListener('keydown',escape);window.removeEventListener('hashchange',closePage);};const goBack=()=>{closePage();returnToPlaybackOrigin(options.returnHash)};const escape=e=>{if(e.key==='Escape')goBack()};close.onclick=goBack;const overlay=document.createElement('div');overlay.className='watch-overlay';overlay.append(close);const heading=document.createElement('div');heading.className='watch-heading';heading.innerHTML=playerHeading(t,episode,options.trailer);overlay.append(heading);stage.append(overlay);d.append(stage);
+ const stopVideo=()=>{v.pause?.();if(v.tagName==='VIDEO'){v.removeAttribute('src');v.load()}};const closePage=()=>{d.dispatchEvent(new Event("watch-close"));clearTimeout(ageTimer);savePlayback();window.removeEventListener('pagehide',savePlayback);window.removeEventListener('pagehide',closePage);stopVideo();d.remove();document.body.classList.remove('watch-open');refreshPersonalView('progress');window.removeEventListener('keydown',escape);window.removeEventListener('hashchange',closePage);};const goBack=()=>returnToPlaybackOrigin(options.returnHash,d,closePage);const escape=e=>{if(e.key==='Escape')goBack()};close.onclick=goBack;const overlay=document.createElement('div');overlay.className='watch-overlay';overlay.append(close);const heading=document.createElement('div');heading.className='watch-heading';heading.innerHTML=playerHeading(t,episode,options.trailer);overlay.append(heading);stage.append(overlay);d.append(stage);
  const episodes=orderedEpisodes(t);const nextEpisodes=episodes.slice(episode?episodes.findIndex(e=>e.id===episodeId)+1:0);
  const following=followingTitles(t);
  const rail=document.createElement('section');rail.className='watch-next';const addRail=(label,items)=>{if(!items.length)return;const h=document.createElement('h2');h.textContent=label;rail.append(h);const list=document.createElement('div');list.className='watch-rail';for(const item of items){const card=document.createElement('button');card.type='button';card.className='watch-card';const target=item.t,ep=item.e;const art=ep?.backdrop&&/^https?:\/\//.test(ep.backdrop)?ep.backdrop:artPath(target);const hoverTitle=ep?episodeLabel(ep,target):target.title;card.setAttribute('aria-label',hoverTitle);card.innerHTML='<span class="watch-card-art"><img src="'+esc(art)+'" alt=""><svg class="watch-card-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg></span>'+(ep?'<small>'+esc(episodeLabel(ep,target))+'</small>':'');card.onclick=()=>{closePage();requestPlayback(target,ep?.id,false,false,options.returnHash)};list.append(card)}const shell=document.createElement('div');shell.className='watch-rail-shell';shell.append(list);const buttons=[-1,1].map(dir=>{const b=document.createElement('button');b.type='button';b.className='watch-rail-arrow '+(dir<0?'previous':'next');b.setAttribute('aria-label',dir<0?'Desplazar hacia la izquierda':'Desplazar hacia la derecha');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(dir<0?'m15 5-7 7 7 7':'m9 5 7 7-7 7')+'"/></svg>';b.onclick=()=>list.scrollBy({left:dir*list.clientWidth*.8,behavior:'smooth'});shell.append(b);return b});const sync=()=>{buttons[0].hidden=list.scrollLeft<2;buttons[1].hidden=list.scrollLeft+list.clientWidth>=list.scrollWidth-2};list.addEventListener('scroll',sync,{passive:true});const ro=new ResizeObserver(sync);ro.observe(list);const cleanup=()=>ro.disconnect();d.addEventListener('watch-close',cleanup,{once:true});rail.append(shell);requestAnimationFrame(sync)};
@@ -653,10 +675,11 @@ function play(url,t=null,episodeId=null,options={}){
  const trailerEpisodes=episodes.filter(e=>e.hasVideo), trailerProgress=readEpisodeProgress(t||{}), trailerIndex=trailerEpisodes.findIndex(e=>e.id===trailerProgress.episode);
  const trailerEpisode=trailerIndex<0?trailerEpisodes[0]:trailerProgress.finished?(trailerEpisodes[trailerIndex+1]||trailerEpisodes[0]):trailerEpisodes[trailerIndex];
  const trailerNext=t&&canPlay(t)?(t.hasVideo?{t}:trailerEpisode?{t,e:trailerEpisode}:null):null;
+ const continuingAfterTrailer=options.trailer&&(resumeFor(t)||trailerIndex>=0);
  const nextItems=options.trailer?(trailerNext?[trailerNext]:[]):t?.id==='summer-sound-4'&&!episode?[]:remaining.length?remaining:followingItems;
- addRail(options.trailer?((resumeFor(t)||trailerIndex>=0)?'Seguir viendo':'Ver producción'):followingLabel(t,nextItems.length,remaining.length>0),nextItems);
+ addRail(options.trailer?(continuingAfterTrailer?'Seguir viendo':'Ver producción'):followingLabel(t,nextItems.length,remaining.length>0),nextItems);
 
- const next=nextItems[0];if(v.tagName==='VIDEO'&&next&&canPlay(next.t)&&(next.e?next.e.hasVideo:next.t.hasVideo)){const panel=document.createElement('aside');panel.className='watch-upnext';panel.innerHTML='<button type="button" class="watch-next-art" aria-label="Ver siguiente"><img src="'+esc(next.e?.backdrop||artPath(next.t))+'" alt=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg></button><div><small>'+(options.trailer?((resumeFor(t)||trailerIndex>=0)?'Seguir viendo':'Ver ahora'):'A continuación')+'</small><h2>'+esc(next.e?episodeLabel(next.e,next.t):next.t.title)+'</h2><p>'+esc(next.e?.description||next.t.description||'')+'</p></div>';panel.querySelector('button').onclick=async()=>{closePage();requestPlayback(next.t,next.e?.id,false,false,options.returnHash)};stage.append(panel);const update=()=>panel.classList.toggle('visible',Number.isFinite(v.duration)&&v.duration>0&&v.duration-v.currentTime<=8);v.addEventListener('timeupdate',update);v.addEventListener('ended',update);}
+ const next=nextItems[0];if(v.tagName==='VIDEO'&&next&&canPlay(next.t)&&(next.e?next.e.hasVideo:next.t.hasVideo)){const panel=document.createElement('aside');panel.className='watch-upnext';panel.innerHTML='<button type="button" class="watch-next-art" aria-label="Ver siguiente"><img src="'+esc(next.e?.backdrop||artPath(next.t))+'" alt=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg></button><div><small>'+(options.trailer?(continuingAfterTrailer?'Seguir viendo':'Ver ahora'):'A continuación')+'</small><h2>'+esc(next.e?episodeLabel(next.e,next.t):next.t.title)+'</h2><p>'+esc(next.e?.description||next.t.description||'')+'</p></div>';panel.querySelector('button').onclick=async()=>{closePage();requestPlayback(next.t,next.e?.id,false,false,options.returnHash)};stage.append(panel);const update=()=>panel.classList.toggle('visible',Number.isFinite(v.duration)&&v.duration>0&&v.duration-v.currentTime<=8);v.addEventListener('timeupdate',update);v.addEventListener('ended',update);}
  const introDuration=Number(episode?.intro_duration??t?.introDuration??0);
  if(v.tagName==='VIDEO'&&!options.trailer&&t?.category==='Series'&&episode&&episode.intro_start!=null&&introDuration>0){
  const start=Number(episode.intro_start),end=start+introDuration;if(Number.isFinite(start)&&start>=0&&Number.isFinite(end)){
