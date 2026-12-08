@@ -639,3 +639,35 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
 .progress-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #000) drop-shadow(0 0 2px #000)}
 .live-stage.live-connecting .live-status,.live-stage.live-connecting .live-channel,.live-stage.live-connecting .live-next{visibility:hidden!important}
 .live-stage .live-channel{filter:drop-shadow(0 2px 4px #000b)}
+.premiere-info{display:grid;justify-items:start;gap:8px;margin:12px 0 16px}
+.premiere-info time{font-size:clamp(15px,2vw,19px);font-weight:600;color:#f1f0ee}
+.premiere-countdown{display:flex;flex-wrap:wrap;gap:8px clamp(12px,2.4vw,25px)}
+.premiere-countdown>span{display:grid;justify-items:start}
+.premiere-countdown strong{font-size:clamp(23px,3vw,34px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums;color:#ffbf00}
+.premiere-countdown small,.episode-public .premiere-countdown small{margin:4px 0 0;color:#e3e1df;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.045em}
+.home-personal-slot{display:contents}
+.my-space .space-content{grid-template-columns:minmax(0,1fr)}
+.my-space .space-content .empty{width:100%;min-width:0;margin-inline:0}
+.space-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.space-clear{border:0;background:transparent;color:var(--yellow);padding:4px 0;font-size:14px}
+.space-clear:hover{text-decoration:underline}
+.space-clear:disabled{opacity:.55}
+#search-button{display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;line-height:1}
+#search-button .ui-icon{display:block}
+.account-visitor [data-save]{display:none!important}
+.visitor-access{display:grid;gap:12px;min-width:0;padding:14px 15px;border:1px solid #35363a;border-radius:9px;background:#202124}
+.visitor-access p,.visitor-access h2,.visitor-access h3{margin:0}
+.visitor-access p{color:#c3c4ca;font-size:14px}
+.visitor-access-heading{display:grid;gap:3px}
+.visitor-access h2{font-size:19px}
+.visitor-access-group{border-top:1px solid #3a3b40;padding-top:9px;min-width:0}
+.visitor-access h3{font-size:13px;font-weight:600;color:#c3c4ca}
+.visitor-access ul{list-style:none;margin:3px 0 0;padding:0}
+.visitor-access a{display:flex;align-items:center;gap:8px;min-height:34px;padding:4px 2px;color:#fff;overflow-wrap:anywhere}
+.visitor-access a>span:first-child{min-width:0;flex:1}
+.visitor-access a small{color:#c3c4ca;font-size:12px}
+.visitor-access a:hover,.visitor-access a:focus-visible{color:#ffbf00}
+.visitor-access-arrow{flex:none;width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg);margin-right:3px}
+.nav-account-reveal{animation:nav-account-fade .25s ease-out both}
+@keyframes nav-account-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.nav-account-reveal{animation:none}}
