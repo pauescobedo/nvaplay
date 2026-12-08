@@ -947,7 +947,15 @@ function profileAvatarStyle(profile) {
  return profile.guest?'background:#fff;color:'+color:'background:'+color;
 }
 function updateAvatar(){syncBetaGate();const a=document.querySelector('.account');document.body.classList.toggle('account-visitor',!!user?.guest);a.classList.toggle('session-pending',sessionPending);a.classList.toggle('admin-avatar',!sessionPending&&user?.role==='admin');if(sessionPending){a.textContent='';a.setAttribute('aria-label','Comprobando sesión');a.setAttribute('aria-busy','true');return}a.removeAttribute('aria-busy');if(user)a.textContent=user.initial||user.display_name[0].toUpperCase();else a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>';a.classList.toggle('guest',!user);a.style.background=user?.guest?'#fff':avatarColor(user?.color)||'';a.style.color=user?.guest?avatarColor(user.color):'';a.setAttribute('aria-label',user?'Cuenta de '+user.display_name:'Iniciar sesión')}
-function openAccount(){let modal=document.querySelector("#account-modal");if(!modal){modal=document.createElement("dialog");modal.id="account-modal";modal.innerHTML='<button class="account-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="account-modal-body"></div>';document.body.append(modal);modal.querySelector(".account-close").onclick=e=>{e.stopPropagation();closeAccountModal(modal)};modal.onclose=()=>modal.remove();modal.addEventListener("click",e=>{if(e.target===modal)closeAccountModal(modal)});modal.addEventListener("cancel",e=>{e.preventDefault();closeAccountModal(modal)});}renderAccount();if(!modal.open){modal.showModal();requestAnimationFrame(()=>modal.classList.add("account-visible"))}}
+function openAccount(){let modal=document.querySelector("#account-modal");if(!modal){modal=document.createElement("dialog");modal.id="account-modal";modal.innerHTML='<button class="account-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="account-modal-body"></div>';document.body.append(modal);modal.querySelector(".account-close").onclick=e=>{e.stopPropagation();closeAccountModal(modal)};modal.onclose=()=>modal.remove();modal.addEventListener("click",e=>{if(e.target===modal)closeAccountModal(modal)});modal.addEventListener("cancel",e=>{e.preventDefault();closeAccountModal(modal)});}renderAccount();if(!modal.open){
+ if(!user&&mobileNavigation.matches&&!tvLaunch){
+  const heading=modal.querySelector('.account-page>h1');
+  heading.tabIndex=-1;
+  heading.setAttribute('autofocus','');
+ }
+ modal.showModal();
+ requestAnimationFrame(()=>modal.classList.add("account-visible"));
+}}
 document.querySelector(".account").onclick=e=>{e.preventDefault();if(!sessionPending)openAccount()};
 function closeAccountModal(modal){if(!modal?.open||modal.dataset.closing)return;modal.dataset.closing='1';modal.classList.remove('account-visible');if(matchMedia('(prefers-reduced-motion: reduce)').matches){modal.close();return}setTimeout(()=>{if(modal.open)modal.close()},220)}
 function renderAccount(view="profile"){

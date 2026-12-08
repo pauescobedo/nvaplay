@@ -144,6 +144,10 @@ header,header nav,header nav a,header button,header .account{font-family:Barlow,
 #account-modal .account-page{min-height:0;height:auto;gap:12px;animation:none}
 #account-modal .account-close{position:absolute;z-index:20;top:19px;right:19px;width:36px;height:36px;transform:none;pointer-events:auto;cursor:pointer}
 #account-modal .account-close svg{pointer-events:none}
+@media (max-width:760px), (max-width:980px) and (pointer:coarse){
+ #account-modal .account-close{-webkit-tap-highlight-color:transparent}
+ #account-modal .account-page>h1[tabindex="-1"]:focus{outline:none}
+}
 #account-modal .account-profile-view .account-card{margin:0;padding:13px}
 #account-modal .account-card form{gap:8px}
 #account-modal .color-grid{margin:10px 0 12px;gap:10px 7px}
@@ -300,7 +304,8 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:1px solid #ffb
 .watch-stage .watch-rating[hidden],.watch-stage .watch-rating.fade{opacity:0;visibility:hidden}
 .watch-stage .watch-rating:not([hidden]):not(.fade){opacity:1;visibility:visible}
 .watch-skip-button svg{width:25px;height:25px}
-.watch-skip-button .skip-digit{fill:currentColor;stroke:none;font:600 9px Barlow,Arial,sans-serif;text-anchor:middle}
+.watch-skip-feedback svg{display:block;width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 6px #000)}
+.watch-skip-button .skip-digit,.watch-skip-feedback .skip-digit{fill:currentColor;stroke:none;font:600 9px Barlow,Arial,sans-serif;text-anchor:middle}
 .watch-page .watch-stage:not(:fullscreen){aspect-ratio:16/9;height:auto;width:min(100%,177.7778dvh);margin-inline:auto}
 
 .watch-stage.initial-buffering .watch-transport,.watch-stage.initial-buffering .watch-play-pulse,.watch-stage.initial-buffering .watch-skip-feedback{visibility:hidden;opacity:0;pointer-events:none}
@@ -744,7 +749,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
 @media (max-width:760px), (pointer:coarse){
  .watch-page .watch-stage:not(:fullscreen){aspect-ratio:auto;height:100dvh;min-height:100dvh;width:100%}
  .watch-page .watch-stage,.watch-page .watch-stage video{touch-action:manipulation}
- .watch-page .watch-stage .watch-play-pulse{display:none}
+ .watch-page .watch-stage .watch-play-pulse:not(.watch-touch-pulse){display:none}
  .watch-page .watch-stage .watch-overlay{
   inset:0 0 auto;
   padding:max(11px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 22px max(12px,env(safe-area-inset-left));
