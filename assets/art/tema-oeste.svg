@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <radialGradient id="sky" cx="52%" cy="36%" r="74%">
+      <stop stop-color="#cf8153"/><stop offset=".62" stop-color="#3b2425"/><stop offset="1" stop-color="#10121b"/>
+    </radialGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop offset=".45" stop-color="#10121b" stop-opacity="0"/><stop offset="1" stop-color="#10121b" stop-opacity=".85"/>
+    </linearGradient>
+    <radialGradient id="mist">
+      <stop stop-color="#ffe2bb" stop-opacity=".30"/><stop offset="1" stop-color="#ffe2bb" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".44" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <ellipse cx="695" cy="388" rx="618" ry="267" fill="url(#mist)"/>
+  <path d="M0 492Q180 461 322 485T660 480T1010 466T1280 490V571H0Z" fill="#eadbdd" opacity=".065"/><path d="M0 580Q190 540 370 584T710 576T1280 557V720H0Z" fill="#0c0d16" opacity=".21"/>
+  <g fill="#171724"><circle cx="850" cy="277" r="118" fill="#ffc177" opacity=".55"/><path d="M0 500 135 454l75-103 145-16 60 40 39 89 148 28 150-55 130 33 148-49 270 58v241H0Z" fill="#683d38"/><path d="M0 558q365-91 681 18t599-10v154H0Z"/><g fill="none" stroke="#181723" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><path d="M260 630V374m0 117h-51v-75m51 106h59v-88M1050 648V437m0 107h-47v-58m47 86h50v-65"/></g><path d="M360 630q256-32 520 18M64 588q78-18 134-13" fill="none" stroke="#ba7655" stroke-width="5" opacity=".32"/></g>
+  <rect width="1280" height="720" fill="url(#shade)"/>
+  <rect width="1280" height="720" filter="url(#grain)" opacity=".065" style="mix-blend-mode:soft-light"/>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <radialGradient id="sky" cx="52%" cy="36%" r="74%">
+      <stop stop-color="#926bb2"/><stop offset=".62" stop-color="#251b2e"/><stop offset="1" stop-color="#10121b"/>
+    </radialGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop offset=".45" stop-color="#10121b" stop-opacity="0"/><stop offset="1" stop-color="#10121b" stop-opacity=".85"/>
+    </linearGradient>
+    <radialGradient id="mist">
+      <stop stop-color="#ffe2bb" stop-opacity=".30"/><stop offset="1" stop-color="#ffe2bb" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".44" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <ellipse cx="695" cy="388" rx="618" ry="267" fill="url(#mist)"/>
+  <path d="M0 492Q180 461 322 485T660 480T1010 466T1280 490V571H0Z" fill="#eadbdd" opacity=".065"/><path d="M0 580Q190 540 370 584T710 576T1280 557V720H0Z" fill="#0c0d16" opacity=".21"/>
+  <g fill="#171724"><path d="M0 511 160 382l156 40 224-120 112 57 164-94 215 123 249-53v385H0Z" fill="#514166"/><path d="M393 555V408l191-151 184 151v147z"/><path d="m368 416 216-180 210 180M454 356v-63h46v25" fill="none" stroke="#2e233b" stroke-width="20"/><path d="M512 545v-84h64v84zm104-123h49v52h-49zm0 0 49 52m0-52-49 52" fill="#6c5283" stroke="#3b304c" stroke-width="5"/><path d="M0 594q245-80 449-13t366-16 465 19v136H0Z"/><path d="M495 720 580 556h34l146 164z" fill="#604e72" opacity=".65"/><path d="m334 511-45-107-44 66 40 72zm565 35 45-120 39 78-30 67z" fill="#a480bd" opacity=".55"/></g>
+  <rect width="1280" height="720" fill="url(#shade)"/>
+  <rect width="1280" height="720" filter="url(#grain)" opacity=".065" style="mix-blend-mode:soft-light"/>
+</svg>

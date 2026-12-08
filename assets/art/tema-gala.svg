@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <radialGradient id="sky" cx="52%" cy="36%" r="74%">
+      <stop stop-color="#c89a54"/><stop offset=".62" stop-color="#4d283d"/><stop offset="1" stop-color="#10121b"/>
+    </radialGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop offset=".45" stop-color="#10121b" stop-opacity="0"/><stop offset="1" stop-color="#10121b" stop-opacity=".85"/>
+    </linearGradient>
+    <radialGradient id="mist">
+      <stop stop-color="#ffe2bb" stop-opacity=".30"/><stop offset="1" stop-color="#ffe2bb" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".44" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <ellipse cx="695" cy="388" rx="618" ry="267" fill="url(#mist)"/>
+  <path d="M0 513Q370 452 680 509T1280 487V580H0Z" fill="#eadbdd" opacity=".10"/><path d="M0 620Q280 579 540 630T1280 606V720H0Z" fill="#0c0d16" opacity=".25"/>
+  <g fill="#171724"><path d="M190 0 460 570 675 570 300 0ZM1030 0 600 570 835 570 1140 0Z" fill="#fff" opacity=".10"/><path d="M170 0h240L315 630H150zm700 0h240l20 630H965z"/><path d="M385 586h510v25H385zm70-34h370v25H455z"/><circle cx="640" cy="351" r="60" fill="#efcb83" opacity=".65"/></g>
+  <rect width="1280" height="720" fill="url(#shade)"/>
+  <rect width="1280" height="720" filter="url(#grain)" opacity=".065" style="mix-blend-mode:soft-light"/>
+</svg>

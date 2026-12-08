@@ -632,3 +632,10 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
 
 /* Live: acceso de invitados */
 .live-stage.live-guest .live-status,.live-stage.live-guest .live-channel,.live-stage.live-guest .live-start,.live-stage.live-guest .live-transport,.live-stage.live-guest .live-next,.live-stage.live-guest .live-break-card{display:none!important}.live-stage.live-guest .live-message{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;margin:0;padding:24px;pointer-events:auto;text-align:center}.live-stage.live-guest .live-message button{width:auto;font-size:16px}
+.progress-art{position:relative}
+.progress-art .art{display:block}
+.progress-art .progress-action{position:absolute;z-index:2;right:8px;bottom:8px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:transparent;color:#fff;cursor:pointer}
+.progress-art .progress-action:hover,.progress-art .progress-action:focus-visible{color:#ffbf00;background:transparent}
+.progress-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #000) drop-shadow(0 0 2px #000)}
+.live-stage.live-connecting .live-status,.live-stage.live-connecting .live-channel,.live-stage.live-connecting .live-next{visibility:hidden!important}
+.live-stage .live-channel{filter:drop-shadow(0 2px 4px #000b)}

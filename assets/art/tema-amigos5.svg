@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <radialGradient id="sky" cx="52%" cy="36%" r="74%">
+      <stop stop-color="#c99b66"/><stop offset=".62" stop-color="#372b44"/><stop offset="1" stop-color="#10121b"/>
+    </radialGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop offset=".45" stop-color="#10121b" stop-opacity="0"/><stop offset="1" stop-color="#10121b" stop-opacity=".85"/>
+    </linearGradient>
+    <radialGradient id="mist">
+      <stop stop-color="#ffe2bb" stop-opacity=".30"/><stop offset="1" stop-color="#ffe2bb" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".44" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <ellipse cx="695" cy="388" rx="618" ry="267" fill="url(#mist)"/>
+  <path d="M0 492Q180 461 322 485T660 480T1010 466T1280 490V571H0Z" fill="#eadbdd" opacity=".065"/><path d="M0 580Q190 540 370 584T710 576T1280 557V720H0Z" fill="#0c0d16" opacity=".21"/>
+  <g fill="#171724"><g transform="translate(430 530) scale(1.1)"><circle cy="-85" r="20"/><path d="M-39 14v-33a39 39 0 0 1 78 0v33Z"/></g><g transform="translate(535 510) scale(1.1)"><circle cy="-85" r="20"/><path d="M-39 14v-33a39 39 0 0 1 78 0v33Z"/></g><g transform="translate(640 530) scale(1.1)"><circle cy="-85" r="20"/><path d="M-39 14v-33a39 39 0 0 1 78 0v33Z"/></g><g transform="translate(745 510) scale(1.1)"><circle cy="-85" r="20"/><path d="M-39 14v-33a39 39 0 0 1 78 0v33Z"/></g><g transform="translate(850 530) scale(1.1)"><circle cy="-85" r="20"/><path d="M-39 14v-33a39 39 0 0 1 78 0v33Z"/></g><g transform="translate(318 550) scale(.93)"><circle cy="-85" r="20"/><path d="M-39 14v-33a39 39 0 0 1 78 0v33Z"/></g><g transform="translate(962 550) scale(.93)"><circle cy="-85" r="20"/><path d="M-39 14v-33a39 39 0 0 1 78 0v33Z"/></g></g>
+  <rect width="1280" height="720" fill="url(#shade)"/>
+  <rect width="1280" height="720" filter="url(#grain)" opacity=".065" style="mix-blend-mode:soft-light"/>
+</svg>
