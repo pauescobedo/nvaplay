@@ -269,11 +269,12 @@ function placeMobileNav(mobile){
  primaryNav.classList.toggle('mobile-bottom-nav',mobile);
  primaryNav.inert=mobile&&navHeader.inert;
 }
+function canUsePersonalAreas(){return !sessionPending&&!!user&&!user.guest}
 function drawNav(){
  const nav=primaryNav;
  const mobile=mobileNavigation.matches;
  placeMobileNav(mobile);
- const accountLinks=!sessionPending&&!!user&&!user.guest;
+ const accountLinks=canUsePersonalAreas();
  const needsAccount=path=>path==='/live'||path==='/mi-espacio';
  if(navWasMobile!==mobile||!mobile&&navHasAccountLinks!==accountLinks){
   nav.innerHTML=Object.entries(paths).filter(([,path])=>mobile||accountLinks||!needsAccount(path)).map(([label,path])=>
@@ -501,7 +502,7 @@ function refreshPersonalView(kind) {
   if(rail)rail.scrollLeft=scroll;
  }else if(route()==='/mi-espacio'){
   const current=app.querySelector('.space-content');
-  if(!current||!user)return;
+  if(!current||!canUsePersonalAreas())return;
   const template=document.createElement('template');
   template.innerHTML=mySpace();
   current.replaceWith(template.content.querySelector('.space-content'));
@@ -516,7 +517,7 @@ function refreshBookmarks(id) {
  }
 }
 function homeRows(){if(!homeSections)return homePersonalSlot('progress')+homePersonalSlot('favorites')+row("Destacados de diciembre",featured)+row("Selección de películas",editorial["Películas"].map(id=>catalog.find(t=>t.id===id)).filter(Boolean))+row("Selección de series",editorial["Series"].map(id=>catalog.find(t=>t.id===id)).filter(Boolean))+row("Selección de especiales",editorial["Especiales"].map(id=>catalog.find(t=>t.id===id)).filter(Boolean));const rows=homeSections.filter(s=>s.id!=="hero").slice();if(!rows.some(s=>s.id==="collection"))rows.unshift({id:"collection",name:"Mi lista"});if(!rows.some(s=>s.id==="continue-watching")){const i=rows.findIndex(s=>s.id==="collection");const list=rows.splice(i,1)[0];rows.unshift({id:"continue-watching"},list);}return rows.map(s=>s.id==="continue-watching"?homePersonalSlot('progress'):s.id==="collection"?homePersonalSlot('favorites'):row(s.name,homeItems.filter(i=>i.section_id===s.id).map(i=>catalog.find(t=>t.id===i.title_id)).filter(Boolean))).join("")}
-function mySpace(){const list=catalog.filter(t=>saved.includes(t.id));if(!user)return '<section class="page my-space"><h1>Mi Espacio</h1><div class="space-empty"><h2>Tu espacio personal</h2><p>Inicia sesión para guardar tus favoritos y continuar donde lo dejaste.</p><button class="primary" id="space-login">Iniciar sesión</button></div></section>';const hour=new Date().getHours(),greeting=hour>=6&&hour<13?'¡Buenos días':hour>=13&&hour<21?'¡Buenas tardes':'¡Buenas noches',cats=['Películas','Series','Especiales'];const section=(name,html,clear)=>html?'<section class="space-group"><div class="space-group-head"><h2 class="space-group-title">'+name+'</h2>'+(clear?'<button type="button" class="space-clear" data-clear-activity="'+clear+'">Vaciar '+name+'</button>':'')+'</div>'+html+'</section>':'';return '<section class="page my-space"><div class="space-heading"><span class="profile-bubble'+(user.role==='admin'?' admin-avatar':'')+'" style="'+esc(profileAvatarStyle(user))+'">'+esc(user.initial||user.display_name[0].toUpperCase())+'</span><div><h1>'+greeting+', '+esc(user.display_name)+'!</h1></div></div><div class="space-content">'+(list.length?section('Mi lista',cats.map(c=>{const items=list.filter(t=>t.category===c);return items.length?row(c,items):''}).join('')):row('Mi lista',[],true))+section('Seguir viendo',cats.map(c=>progressRail(false,c)).join(''),'continue')+section('Historial',cats.map(c=>progressRail(true,c)).join(''),'history')+'</div></section>'}
+function mySpace(){const list=catalog.filter(t=>saved.includes(t.id));const hour=new Date().getHours(),greeting=hour>=6&&hour<13?'¡Buenos días':hour>=13&&hour<21?'¡Buenas tardes':'¡Buenas noches',cats=['Películas','Series','Especiales'];const section=(name,html,clear)=>html?'<section class="space-group"><div class="space-group-head"><h2 class="space-group-title">'+name+'</h2>'+(clear?'<button type="button" class="space-clear" data-clear-activity="'+clear+'">'+(clear==='history'?'Eliminar historial':'Eliminar de Seguir viendo')+'</button>':'')+'</div>'+html+'</section>':'';return '<section class="page my-space"><div class="space-heading"><span class="profile-bubble'+(user.role==='admin'?' admin-avatar':'')+'" style="'+esc(profileAvatarStyle(user))+'">'+esc(user.initial||user.display_name[0].toUpperCase())+'</span><div><h1>'+greeting+', '+esc(user.display_name)+'!</h1></div></div><div class="space-content">'+(list.length?section('Mi lista',cats.map(c=>{const items=list.filter(t=>t.category===c);return items.length?row(c,items):''}).join('')):row('Mi lista',[],true))+section('Seguir viendo',cats.map(c=>progressRail(false,c)).join(''),'continue')+section('Historial',cats.map(c=>progressRail(true,c)).join(''),'history')+'</div></section>'}
 function followingTitles(t){if(!t)return [];const category={Películas:'movie',Series:'series',Especiales:'special'}[t.category];const sec=editorialSections?.find(s=>s.category===category&&editorialItems?.some(i=>i.section_id===s.id&&i.title_id===t.id));let group=sec?editorialItems.filter(i=>i.section_id===sec.id).map(i=>catalog.find(x=>x.id===i.title_id&&x.category===t.category)).filter(Boolean):t.collection?catalog.filter(x=>x.category===t.category&&x.collection===t.collection):[];const i=group.findIndex(x=>x.id===t.id);return i<0?[]:group.slice(i+1)}
 function followingLabel(t,count,episodes=false){t=t||{};const singular=episodes?(t.id==='summer-sound-4'?'actuación':t.category==='Especiales'?'parte':'episodio'):(t.category==='Series'?'temporada':t.category==='Películas'?'película':'especial');const plural=({actuación:'actuaciones',especial:'especiales'})[singular]||singular+'s';return (count===1?'Siguiente '+singular:'Siguientes '+plural)}
 function relatedFollowing(t){const list=followingTitles(t);return list.length?row(followingLabel(t,list.length),list):''}
@@ -541,10 +542,11 @@ function categoryGroups(category){
 function render(){if(sessionPending){drawNav();return}if(liveCleanup){liveCleanup();liveCleanup=null}clearInterval(rotation);if(dataMode!=="database"){drawNav();return}updateAvatar();
  const r=route(),current=Object.keys(paths).find(k=>paths[k]===r);
  drawNav();
+ if((r==='/mi-espacio'||r==='/live')&&!canUsePersonalAreas()){location.replace('#/');return}
  if(r==="/"){app.innerHTML=(featured.length?hero(featured[slide]):'<section class="page"><h1>Inicio</h1></section>')+'<div class="home-content">'+homeRows()+'</div>';startRotation();}
  else if(r.startsWith("/titulo/")){const t=catalog.find(t=>t.id===r.split("/")[2]);app.innerHTML=t?hero(t,true)+(t.episodes?.length?'<section class="section" id="episodes-public"><h2>'+(t.id==='summer-sound-4'?(t.episodes.length===1?'Actuación':'Actuaciones'):t.episodes.length===1?'Episodio':'Episodios')+'</h2>'+episodeCards(t)+'</section>':'')+relatedFollowing(t):'<section class="page"><h1>Contenido no encontrado</h1><a href="#/">Volver al inicio</a></section>';const episodeId=r.split('/')[3];if(episodeId)requestAnimationFrame(()=>document.getElementById('episode-'+episodeId)?.scrollIntoView({block:'center'}));}
  else if(r==="/buscar"){app.innerHTML='<section class="page"><h1>Buscar</h1><input id="query" aria-label="Buscar contenidos" placeholder="Títulos, géneros, episodios..."><div id="results"><p>Encuentra algo para ver.</p></div></section>';document.querySelector("#query").focus();document.querySelector("#query").addEventListener("input",search);}
- else if(r==="/mi-espacio"){if(user?.guest){location.replace('#/');return}app.innerHTML=mySpace();document.querySelector("#space-login")?.addEventListener("click",openAccount)}
+ else if(r==="/mi-espacio"){app.innerHTML=mySpace()}
  else if(r==="/cuenta"){location.replace('#/');openAccount();}
  else if(current==="NVA Live"){renderLive()}
  else if(current){
@@ -556,7 +558,20 @@ function render(){if(sessionPending){drawNav();return}if(liveCleanup){liveCleanu
 }
 function orderedEpisodes(t){return [...(t?.episodeDetails||[])].sort((a,b)=>Number(a.number)-Number(b.number))}
 function readEpisodeProgress(t){return progress.find(p=>p.title===t.id&&p.episode)||{}}
-function progressRail(history=false,category=null){const entries=progress.filter(p=>(history?!(p.history_hidden??p.hidden):!p.hidden&&!p.finished&&p.time>0)&&catalog.some(t=>t.id===p.title&&canPlay(t)&&(!category||t.category===category)));if(!entries.length)return '';return '<section class="section"><div class="section-head"><h2>'+(category|| (history?'Historial':'Seguir viendo'))+'</h2></div><div class="rail">'+entries.map(p=>{const t=catalog.find(t=>t.id===p.title),e=t.episodeDetails?.find(e=>e.id===p.episode),pct=Math.max(0,Math.min(100,100*p.time/p.duration));return '<article class="tile progress-tile" ><div class="progress-art"><button class="art" data-tooltip="'+esc(e?episodeLabel(e,t):t.title)+'" aria-label="'+esc(e?episodeLabel(e,t):t.title)+'" data-resume="'+esc(t.id)+'" data-resume-episode="'+esc(p.episode||'')+'"><img src="'+esc(e?.backdrop||artPath(t))+'" alt=""><span class="progress-track"><i style="width:'+pct+'%"></i></span></button>'+(!history&&document.documentElement.classList.contains('tv-mode')?'':'<button class="icon progress-action" data-progress-action="'+(history?'hide':'complete')+'" data-hide-progress="'+esc(t.id)+'" data-hide-episode="'+esc(p.episode||'')+'" aria-label="'+(history?'Quitar del historial':'Marcar como visto')+'">'+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(history?'m6 6 12 12M18 6 6 18':'m5 12 5 5L19 7')+'"/></svg>'+'</button>')+'</div><small>'+ (p.finished?'Visto':remainingLabel(p))+'</small></article>'}).join('')+'</div></section>'}
+function progressRail(history=false,category=null){
+ const entries=progress.filter(p=>(history?!(p.history_hidden??p.hidden):!p.hidden&&!p.finished&&p.time>0)&&
+  catalog.some(t=>t.id===p.title&&canPlay(t)&&(!category||t.category===category)));
+ if(!entries.length)return '';
+ const action=history?'hide':'hide-continue';
+ const label=history?'Eliminar del historial':'Eliminar de Seguir viendo';
+ const showAction=history||!document.documentElement.classList.contains('tv-mode');
+ return '<section class="section"><div class="section-head"><h2>'+(category||(history?'Historial':'Seguir viendo'))+'</h2></div><div class="rail">'+entries.map(p=>{
+  const t=catalog.find(t=>t.id===p.title),e=t.episodeDetails?.find(e=>e.id===p.episode);
+  const title=esc(e?episodeLabel(e,t):t.title),pct=Math.max(0,Math.min(100,100*p.time/p.duration));
+  const remove=showAction?'<button type="button" class="icon progress-action" data-progress-action="'+action+'" data-hide-progress="'+esc(t.id)+'" data-hide-episode="'+esc(p.episode||'')+'" aria-label="'+label+': '+title+'" title="'+label+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>':'';
+  return '<article class="tile progress-tile"><div class="progress-art"><button class="art" data-tooltip="'+title+'" aria-label="'+title+'" data-resume="'+esc(t.id)+'" data-resume-episode="'+esc(p.episode||'')+'"><img src="'+esc(e?.backdrop||artPath(t))+'" alt=""><span class="progress-track"><i style="width:'+pct+'%"></i></span></button>'+remove+'</div><small>'+(p.finished?'Visto':remainingLabel(p))+'</small></article>';
+ }).join('')+'</div></section>';
+}
 function promoLabel(t){return t?.id==="paranormal-prologo"?"Teaser":t?.id==="mis-amigos"?"Adelanto":"Tráiler"}
 function playerHeading(t,e,trailer=false){const name=String(t?.title||'Vídeo');if(trailer)return '<small>'+esc(name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1'))+'</small><h1>'+esc(promoLabel(t))+'</h1>';if(!e)return '<h1>'+esc(name)+'</h1>'+(t?.id==='the-navies'&&!/^(Tráiler|Teaser) ·/.test(name)?'<small class="watch-concert-date">21 de noviembre de 2026</small>':'');const series=name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1');const ep=String(e.title||'').replace(/^[✪★☆⭐🌟]+\s*/u,'');return '<small>'+esc(series)+'</small><h1>'+esc(episodeLabel(e,t))+'</h1>'}
 function returnToPlaybackOrigin(hash){
@@ -732,15 +747,32 @@ function startMobileWatch(video,stage,page){
 }
 function search(){const q=document.querySelector("#query").value.trim();const list=catalog.filter(t=>norm([t.title,t.description,t.genre,t.collection,...(t.episodes||[])].join(" ")).includes(norm(q)));document.querySelector("#results").innerHTML=q?(list.length?row("Resultados",list):"<p>No hay resultados.</p>"):"<p>Encuentra algo para ver.</p>"}
 document.querySelector("#search-button").onclick=()=>{location.hash="/buscar";if(route()==="/buscar")document.querySelector("#query")?.focus()};
+async function removeProgressEntry(button){
+ const {hideProgress:id,hideEpisode,progressAction:action}=button.dataset;
+ const episode=hideEpisode||null,requestToken=accountToken;
+ button.disabled=true;
+ try{
+  await accountRequest('/progress',{id,episode,action});
+  if(requestToken!==accountToken)return;
+  progress=progress.map(item=>{
+   if(item.title!==id||(item.episode||null)!==episode)return item;
+   if(action==='hide')return {...item,history_hidden:1};
+   return {...item,history_hidden:item.history_hidden??item.hidden??0,hidden:1};
+  });
+  refreshPersonalView('progress');
+ }catch(error){alert(error.message)}
+ finally{button.disabled=false}
+}
 async function clearPersonalActivity(button) {
  const history=button.dataset.clearActivity==='history';
- const label=history?'Historial':'Seguir viendo';
- if(!confirm('¿Vaciar '+label+'?'))return;
+ if(!confirm(history?'¿Eliminar todo el historial?':'¿Eliminar todo de Seguir viendo?'))return;
+ const requestToken=accountToken;
  button.disabled=true;
  try{
   await accountRequest('/progress',{action:history?'clear-history':'clear-continue'});
+  if(requestToken!==accountToken)return;
   progress=progress.map(item=>history?{...item,history_hidden:1}:
-   !item.finished&&item.time>0?{...item,hidden:1}:item);
+   !item.finished&&item.time>0?{...item,history_hidden:item.history_hidden??item.hidden??0,hidden:1}:item);
   refreshPersonalView('progress');
  }catch(error){alert(error.message)}
  finally{button.disabled=false}
@@ -758,7 +790,7 @@ function scrollCatalogRail(rail,direction){
  const destination=direction>0?stops.find(stop=>stop>position+3):stops.findLast(stop=>stop<position-3);
  if(destination!==undefined)rail.scrollTo({left:destination,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
-app.addEventListener("click",async e=>{const control=e.target.closest("button");if(control?.dataset.clearActivity){await clearPersonalActivity(control);return}if(control?.hasAttribute("data-hero-login")){openAccount();return}if(control?.dataset.resume){const t=catalog.find(x=>x.id===control.dataset.resume),episode=control.dataset.resumeEpisode;requestPlayback(t,episode||null);return}if(control?.dataset.hideProgress){try{await accountRequest('/progress',{id:control.dataset.hideProgress,episode:control.dataset.hideEpisode||null,action:control.dataset.progressAction});await loadProgress();refreshPersonalView('progress')}catch(e){alert(e.message)}return}if(control?.hasAttribute("data-episode-unavailable")){const toast=document.querySelector("#toast");toast.textContent="Este episodio aún no tiene un vídeo disponible.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.dataset.episode){requestPlayback(catalog.find(t=>t.id===control.dataset.title),control.dataset.episode);return}if(control?.dataset.trailer){const t=catalog.find(x=>x.id===control.dataset.trailer);if(t){if(canTrailer(t))requestPlayback(t,null,false,true);else if(!user)openAccount()}return}if(control?.dataset.watch){const t=catalog.find(x=>x.id===control.dataset.watch);if(!t||!canPlay(t))return;if(t.hasVideo){requestPlayback(t);return}if(t?.episodes?.length){const es=orderedEpisodes(t).filter(e=>e.hasVideo),p=readEpisodeProgress(t),i=es.findIndex(e=>e.id===p.episode),ep=i<0?es[0]:p.finished?(es[i+1]||es[0]):es[i];if(ep){requestPlayback(t,ep.id)}else document.querySelector("#episodes-public")?.scrollIntoView({behavior:"smooth"});return}const toast=document.querySelector("#toast");toast.textContent=t?.upcoming?"Este contenido estará disponible próximamente.":"Todavía no hay una fuente de vídeo configurada.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.hasAttribute('data-carousel-playback')){toggleCarouselPlayback(control);return}if(control?.dataset.slide!==undefined){showFeatured(Number(control.dataset.slide));return}if(control?.dataset.scroll){scrollCatalogRail(control.closest(".section")?.querySelector(".rail"),Number(control.dataset.scroll));return}const b=e.target.closest("[data-save]");if(!b||user?.guest)return;const id=b.dataset.save,adding=!saved.includes(id);if(!user){openAccount();return}try{await accountRequest("/list",{id,add:adding});saved=adding?[...saved,id]:saved.filter(x=>x!==id)}catch(e){alert(e.message);return}const toast=document.querySelector("#toast");toast.textContent=adding?"Añadido a tu colección":"Eliminado de tu colección";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);refreshPersonalView('favorites');refreshBookmarks(id);});
+app.addEventListener("click",async e=>{const control=e.target.closest("button");if(control?.dataset.clearActivity){await clearPersonalActivity(control);return}if(control?.hasAttribute("data-hero-login")){openAccount();return}if(control?.dataset.resume){const t=catalog.find(x=>x.id===control.dataset.resume),episode=control.dataset.resumeEpisode;requestPlayback(t,episode||null);return}if(control?.dataset.hideProgress){await removeProgressEntry(control);return}if(control?.hasAttribute("data-episode-unavailable")){const toast=document.querySelector("#toast");toast.textContent="Este episodio aún no tiene un vídeo disponible.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.dataset.episode){requestPlayback(catalog.find(t=>t.id===control.dataset.title),control.dataset.episode);return}if(control?.dataset.trailer){const t=catalog.find(x=>x.id===control.dataset.trailer);if(t){if(canTrailer(t))requestPlayback(t,null,false,true);else if(!user)openAccount()}return}if(control?.dataset.watch){const t=catalog.find(x=>x.id===control.dataset.watch);if(!t||!canPlay(t))return;if(t.hasVideo){requestPlayback(t);return}if(t?.episodes?.length){const es=orderedEpisodes(t).filter(e=>e.hasVideo),p=readEpisodeProgress(t),i=es.findIndex(e=>e.id===p.episode),ep=i<0?es[0]:p.finished?(es[i+1]||es[0]):es[i];if(ep){requestPlayback(t,ep.id)}else document.querySelector("#episodes-public")?.scrollIntoView({behavior:"smooth"});return}const toast=document.querySelector("#toast");toast.textContent=t?.upcoming?"Este contenido estará disponible próximamente.":"Todavía no hay una fuente de vídeo configurada.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.hasAttribute('data-carousel-playback')){toggleCarouselPlayback(control);return}if(control?.dataset.slide!==undefined){showFeatured(Number(control.dataset.slide));return}if(control?.dataset.scroll){scrollCatalogRail(control.closest(".section")?.querySelector(".rail"),Number(control.dataset.scroll));return}const b=e.target.closest("[data-save]");if(!b||user?.guest)return;const id=b.dataset.save,adding=!saved.includes(id);if(!user){openAccount();return}try{await accountRequest("/list",{id,add:adding});saved=adding?[...saved,id]:saved.filter(x=>x!==id)}catch(e){alert(e.message);return}const toast=document.querySelector("#toast");toast.textContent=adding?"Añadido a tu colección":"Eliminado de tu colección";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);refreshPersonalView('favorites');refreshBookmarks(id);});
 window.addEventListener("hashchange",renderSectionChange);
 let localModeState={enabled:false,version:null}, localCatalogUntil=null;
 const publicBase=()=>"https://nva-play-api.pau-escobedo04.workers.dev";
@@ -881,9 +913,8 @@ const profileColors=["#475569", "#dc2626", "#a05c32", "#ea580c", "#db2777", "#7c
 async function accountRequest(path='',data){const requestToken=accountToken;
  const base='https://nva-play-api.pau-escobedo04.workers.dev';
  const r=await fetch(base+'/api/account'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+requestToken,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,keepalive:path==='/progress'&&!!data,cache:'no-store',signal:AbortSignal.timeout(20000)});
- const j=await r.json();if(!r.ok){if(r.status===401&&path!='/login'&&requestToken===accountToken){user=null;saved=[];progress=[];accountToken='';storeAccountToken('');updateAvatar()}const error=Error(j.error||'Cuenta no disponible');error.hasAlternate=j.hasAlternate;throw error}return j;
+ const j=await r.json();if(!r.ok){if(r.status===401&&path!='/login'&&requestToken===accountToken){user=null;saved=[];progress=[];accountToken='';storeAccountToken('');refreshSessionView()}const error=Error(j.error||'Cuenta no disponible');error.hasAlternate=j.hasAlternate;throw error}return j;
 }
-async function loadProgress(){progress=[];if(user&&!user.guest)try{progress=(await accountRequest('/progress')).progress||[]}catch{}}
 async function loadAccount(retry=false){if(!accountToken)return;const currentToken=accountToken;try{const d=await accountRequest();if(accountToken!==currentToken)return;user=d.user;saved=user.guest?[]:d.saved||[];progress=[];if(!user.guest){const p=await accountRequest('/progress').catch(()=>null);if(accountToken===currentToken)progress=p?.progress||[]}}catch{if(retry&&accountToken===currentToken)await loadAccount()}}
 function avatarColor(c){return ({'#172554':'#344e79','#263b63':'#344e79','#795548':'#a05c32','#2563eb':'#38a5e8'})[c]||c}
 function profileAvatarStyle(profile) {

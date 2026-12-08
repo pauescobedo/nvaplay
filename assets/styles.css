@@ -648,6 +648,14 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
 .progress-art .art{display:block}
 .progress-art .progress-action{position:absolute;z-index:2;right:8px;bottom:8px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:transparent;color:#fff;cursor:pointer}
 .progress-art .progress-action:hover,.progress-art .progress-action:focus-visible{color:#ffbf00;background:transparent}
+@media (min-width:761px) and (hover:hover) and (pointer:fine){
+ :root:not(.tv-mode) .progress-art .progress-action{
+  opacity:0;pointer-events:none;transition:opacity .18s ease,color .18s ease;
+ }
+ :root:not(.tv-mode) .progress-art:is(:hover,:focus-within) .progress-action{
+  opacity:1;pointer-events:auto;
+ }
+}
 .progress-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #000) drop-shadow(0 0 2px #000)}
 .live-stage.live-connecting .live-status,.live-stage.live-connecting .live-channel,.live-stage.live-connecting .live-next{visibility:hidden!important}
 .live-stage:has(.live-start:not([hidden])) .live-message{visibility:hidden}
