@@ -7,7 +7,8 @@ const mobileNavigation=matchMedia('(max-width:760px), (max-width:980px) and (poi
 const tvLaunch=new URLSearchParams(location.search).get('tv')==='1';
 const homeScreenLaunch=!tvLaunch&&(navigator.standalone===true||
  (mobileNavigation.matches&&matchMedia('(display-mode: standalone)').matches));
-const rememberAccount=!tvLaunch&&(homeScreenLaunch||(mobileNavigation.matches&&navigator.maxTouchPoints>0));
+const androidTvApp=tvLaunch&&navigator.userAgent.includes('NVAPlayTV/');
+const rememberAccount=androidTvApp||(!tvLaunch&&(homeScreenLaunch||(mobileNavigation.matches&&navigator.maxTouchPoints>0)));
 const pageReload=performance.getEntriesByType('navigation')[0]?.type==='reload';
 if(homeScreenLaunch&&!pageReload&&Object.values(paths).includes(location.hash.slice(1))&&location.hash!=='#/'){
  history.replaceState(history.state,'','#/');
