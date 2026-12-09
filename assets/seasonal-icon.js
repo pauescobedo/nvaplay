@@ -9,6 +9,6 @@ function isChristmasIconSeason(today) {
 
 if(isChristmasIconSeason(new Date())){
  for(const link of document.querySelectorAll('link[rel="apple-touch-icon"]')){
-  link.href='assets/images/branding/app-icon-navidad.png';
+  link.href='assets/images/branding/app-icon-navidad.png?v=2';
  }
 }
