@@ -994,3 +994,17 @@ html[data-section-swipe="backward"]::view-transition-new(root){animation-name:nv
 }
 .detail-return svg{width:21px;height:21px;flex:none}
 .detail-return:hover{border-color:var(--yellow);color:var(--yellow)}
+
+.live-stage.live-mobile-sync.live-connecting video{opacity:0}
+.episode-description-toggle:not([hidden]){display:none}
+@media (max-width:760px), (max-width:980px) and (pointer:coarse){
+ :root:not(.tv-mode) .episode-public{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 0 18px}
+ :root:not(.tv-mode) .episode-public h3{margin:0 0 6px}
+ :root:not(.tv-mode) .episode-public .episode-description{font-size:14px;line-height:1.45;margin:0 0 6px}
+ :root:not(.tv-mode) .episode-description:not([data-expanded]){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ :root:not(.tv-mode) .episode-description-toggle:not([hidden]){
+  display:block;margin:0 0 8px;padding:0;border:0;background:none;color:var(--yellow);font-weight:600;font-size:14px;
+ }
+ :root:not(.tv-mode) .live-stage .live-channel{transform:scale(.78);transform-origin:top right}
+ :root:not(.tv-mode) .live-stage .live-status{transform:scale(.8);transform-origin:top left}
+}
