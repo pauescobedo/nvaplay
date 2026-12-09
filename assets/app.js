@@ -129,7 +129,10 @@ function carouselPlaybackButton(){
 function detailReturnLink(title){
  const back=history.state?.nvaDetailRoute;
  const destination=back?.detail==='#'+route()&&back.from?back.from:'#'+(paths[title?.category]||'/');
- return '<a class="detail-return" href="'+esc(destination)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Volver</a>';
+ const previousTitle=destination.startsWith('#/titulo/')?catalog.find(item=>item.id===destination.split('/')[2]):null;
+ const label=destination==='#/buscar'?'Buscar':
+  Object.keys(paths).find(name=>'#'+paths[name]===destination)||previousTitle?.title||'Ficha de producción';
+ return '<a class="detail-return" href="'+esc(destination)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><span>'+esc(label)+'</span></a>';
 }
 function hero(t,detail=false){const hasOwnArt=[t.art?.backdrop,t.art?.poster].some(url=>/^https:\/\//.test(url||''));const art=detail||hasOwnArt||artworkTheme(t)==='three-of-a-kind'?new URL(artPath(t),document.baseURI).href:'';const background=art?'<div class="hero-art"><img src="'+esc(art)+'" alt="" draggable="false" fetchpriority="high"></div>':'';return '<section class="hero '+(detail?'detail-hero':'')+'">'+(detail?detailReturnLink(t):'')+background+'<div class="hero-inner"><span class="eyebrow">'+(t.upcoming?'PRÓXIMAMENTE':'')+'</span><h1>'+esc(t.title)+'</h1><div class="meta">'+metadata(t)+'</div><p class="hero-description">'+esc(t.description)+'</p>'+premiereCountdown(t.premiere_at,t.hide_countdown,t.coverText)+'<div class="hero-actions">'+(detail?(canPlay(t)&&(t.id!=='summer-sound-4'||t.hasVideo)?watchButton(t):'')+(canTrailer(t)&&t.hasTrailer?'<button class="secondary" data-trailer="'+t.id+'">'+('Ver '+promoLabel(t).toLowerCase())+'</button>':'')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de tu lista':'Añadir a tu lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>':((canPlay(t)?watchButton(t):!user&&!t.upcoming?'<button class="primary" data-hero-login>'+watchPlayIcon+'Ver ahora</button>':'<a class="primary" href="#/titulo/'+t.id+'">Más información</a>')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de mi lista':'Añadir a mi lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>'))+'</div></div>'+(!detail?'<div class="hero-controls"><button data-slide="'+((slide+featured.length-1)%featured.length)+'" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>'+(featured.length>1?carouselPlaybackButton():'')+featured.map((x,i)=>'<button class="dot '+(i===slide?'selected':'')+'" data-slide="'+i+'" aria-label="Destacado '+(i+1)+'"></button>').join("")+'<button data-slide="'+((slide+1)%featured.length)+'" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>':'')+'</section>'}
 const mobileHeroDescription=matchMedia('(max-width:700px)');
@@ -734,7 +737,36 @@ function play(url,t=null,episodeId=null,options={}){
   button.onclick=()=>markEpisode(button);
   stage.querySelector('.watch-controls [data-control="expand"]').after(button);
  }
- if(t&&v.tagName==='VIDEO'){v.addEventListener('error',()=>{if(!d.isConnected)return;const err=document.createElement('div');err.className='watch-pending-error';err.textContent='No se pudo reproducir el vídeo.';const actions=document.createElement('div');actions.className='watch-error-actions';const retry=document.createElement('button');retry.className='primary';retry.textContent='Reintentar';retry.onclick=()=>{closePage();requestPlayback(t,episodeId,!!options.alternate,!!options.trailer,options.returnHash)};actions.append(retry);if(options.hasAlternate&&!options.alternate){const other=document.createElement('button');other.className='secondary';other.textContent='Servidor alternativo';other.onclick=()=>{closePage();requestPlayback(t,episodeId,true,!!options.trailer,options.returnHash)};actions.append(other)}err.append(actions);stage.querySelector('.watch-pending-error')?.remove();stage.append(err)})}
+ if(t&&v.tagName==='VIDEO'){
+  const showPlaybackError=message=>{
+   if(!d.isConnected)return;
+   const error=document.createElement('div');error.className='watch-pending-error';error.textContent=message;
+   const actions=document.createElement('div');actions.className='watch-error-actions';
+   const retry=document.createElement('button');retry.className='primary';retry.textContent='Reintentar';
+   retry.onclick=()=>{closePage();requestPlayback(t,episodeId,!!options.alternate,!!options.trailer,options.returnHash)};
+   actions.append(retry);
+   if(options.hasAlternate&&!options.alternate){
+    const other=document.createElement('button');other.className='secondary';other.textContent='Servidor alternativo';
+    other.onclick=()=>{closePage();requestPlayback(t,episodeId,true,!!options.trailer,options.returnHash)};
+    actions.append(other);
+   }
+   error.append(actions);
+   stage.querySelector('.watch-pending-error')?.remove();
+   stage.append(error);
+   return error;
+  };
+  v.addEventListener('error',()=>showPlaybackError('No se pudo reproducir el vídeo.'));
+  if(options.hasAlternate&&!options.alternate){
+   let warning;
+   v.addEventListener('timeupdate',()=>{
+    if(warning||v.error||v.paused||v.seeking||v.videoWidth||!v.played.length)return;
+    const range=v.played.length-1;
+    if(v.played.end(range)-v.played.start(range)<4)return;
+    warning=showPlaybackError('El vídeo se está reproduciendo sin imagen.');
+   });
+   v.addEventListener('resize',()=>{if(v.videoWidth)warning?.remove()});
+  }
+ }
 
 if(rail.childNodes.length){
  const toggle=document.createElement('button');toggle.type='button';toggle.className='watch-next-toggle';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Mostrar siguientes contenidos');toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
