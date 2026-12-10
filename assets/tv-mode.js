@@ -31,7 +31,8 @@
   ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]
  };
  function scope(){
-  return document.querySelector('#account-modal[open],.continue-dialog[open]') ||
+  return document.querySelector('.activity-confirmation[open]') ||
+   document.querySelector('#account-modal[open],.continue-dialog[open]') ||
    document.querySelector('.watch-page') ||
    document.querySelector('#beta-gate') || document.body;
  }
@@ -245,7 +246,7 @@
    return;
   }
   const root=scope();
-  const close=root.querySelector('.account-close,.continue-close,.watch-back');
+  const close=root.querySelector('.account-close,.continue-close,.watch-back,.activity-cancel');
   const accountBack=root.querySelector('.account-back');
   if(accountBack){accountBack.click();return}
   if(root.classList.contains('watch-page')){

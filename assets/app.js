@@ -263,8 +263,18 @@ function toggleCarouselPlayback(button){
  startRotation();
 }
 function isSummerSound(id){return /^summer-sound-\d+$/.test(id)}
-function episodeLabel(e,t){return (isSummerSound(t?.id||e.title_id)?'Actuación ':'Episodio ')+e.number+' - '+String(e.title||'').replace(/^[✪★☆⭐🌟]+\s*/u,'').replace(/^Episodio\s+\d+\s*[-–·:]\s*/i,'')}
-function episodeCards(t){const episodes=t.episodeDetails?.length?t.episodeDetails:(t.episodes||[]).map((title,i)=>({title,number:i+1}));let lastWeek=0;return episodes.map((e,index)=>{const week=[5,11,18,23].filter(end=>Number(e.number)>end).length+1;const heading=t.id==='summer-sound-4'&&week!==lastWeek?'<h2 class="episode-group">Actuaciones Semana '+week+'</h2>':'';lastWeek=week;const playable=canPlay(t)&&e.hasVideo;const highlighted=!!e.featured||/^[✪★☆⭐🌟]+\s*/u.test(e.title||"");return heading+'<article class="episode-public" id="episode-'+esc(e.id)+'"><button type="button" class="episode-public-art" '+(e.premiere_at?'disabled':playable?'data-episode="'+esc(e.id)+'" data-title="'+esc(t.id)+'"':!user&&!t.publicPlayback&&!t.upcoming?'data-hero-login':'data-episode-unavailable')+' aria-label="Ver: '+esc(episodeLabel(e,t))+'">'+(e.backdrop&&/^https?:\/\//.test(e.backdrop)?'<img src="'+esc(e.backdrop)+'" alt="" loading="lazy">':'<span class="episode-placeholder">'+svgIcon('series')+'</span>')+(playable?'<span class="episode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg></span>':'')+'</button><div class="episode-public-copy">'+'<h3>'+(highlighted?'<span class="episode-title-star" role="img" aria-label="Destacado">★</span>':'')+'<span>'+esc(episodeLabel(e,t))+'</span></h3><div class="episode-public-description">'+episodeDescription(e,index)+premiereCountdown(e.premiere_at,e.hide_countdown)+'</div>'+(e.duration?'<small class="episode-duration">'+esc(minutesLabel(e.duration))+'</small>':'')+'</div></article>'}).join('')}
+function episodeNumberLabel(e,t){
+ return (isSummerSound(t?.id||e.title_id)?'Actuación ':'Episodio ')+e.number;
+}
+function episodeName(e){
+ return String(e.title||'').replace(/^[✪★☆⭐🌟]+\s*/u,'').replace(/^Episodio\s+\d+\s*[-–·:]\s*/i,'');
+}
+function episodeLabel(e,t){return episodeNumberLabel(e,t)+' - '+episodeName(e)}
+function episodeTitleMarkup(e,t){
+ return '<span class="episode-public-title"><span class="episode-public-number">'+esc(episodeNumberLabel(e,t))+
+  '</span><span class="episode-public-separator"> - </span><span>'+esc(episodeName(e))+'</span></span>';
+}
+function episodeCards(t){const episodes=t.episodeDetails?.length?t.episodeDetails:(t.episodes||[]).map((title,i)=>({title,number:i+1}));let lastWeek=0;return episodes.map((e,index)=>{const week=[5,11,18,23].filter(end=>Number(e.number)>end).length+1;const heading=t.id==='summer-sound-4'&&week!==lastWeek?'<h2 class="episode-group">Actuaciones Semana '+week+'</h2>':'';lastWeek=week;const playable=canPlay(t)&&e.hasVideo;const highlighted=!!e.featured||/^[✪★☆⭐🌟]+\s*/u.test(e.title||"");return heading+'<article class="episode-public" id="episode-'+esc(e.id)+'"><button type="button" class="episode-public-art" '+(e.premiere_at?'disabled':playable?'data-episode="'+esc(e.id)+'" data-title="'+esc(t.id)+'"':!user&&!t.publicPlayback&&!t.upcoming?'data-hero-login':'data-episode-unavailable')+' aria-label="Ver: '+esc(episodeLabel(e,t))+'">'+(e.backdrop&&/^https?:\/\//.test(e.backdrop)?'<img src="'+esc(e.backdrop)+'" alt="" loading="lazy">':'<span class="episode-placeholder">'+svgIcon('series')+'</span>')+(playable?'<span class="episode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg></span>':'')+'</button><div class="episode-public-copy">'+'<h3>'+(highlighted?'<span class="episode-title-star" role="img" aria-label="Destacado">★</span>':'')+episodeTitleMarkup(e,t)+'</h3><div class="episode-public-description">'+episodeDescription(e,index)+premiereCountdown(e.premiere_at,e.hide_countdown)+'</div>'+(e.duration?'<small class="episode-duration">'+esc(minutesLabel(e.duration))+'</small>':'')+'</div></article>'}).join('')}
 
 function episodeDescription(episode,index){
  if(!episode.description?.trim())return '';
@@ -598,8 +608,7 @@ function spaceGroup(group,name,actionLabel=''){
    (categories.includes(option)?' checked':'')+'><span>'+esc(option)+'</span>'+
    '<svg class="space-filter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L19 7"/></svg></label>').join('')+'</div>'+
   '<span class="space-filter-label" id="'+optionsId+'-selection">'+esc(categories.join(', '))+'</span></div>';
- const action=actionLabel?'<button type="button" class="space-clear" data-clear-activity="'+group+'"'+
-  (progressEntries(group==='history').length?'':' disabled')+'>'+actionLabel+'</button>':'';
+ const action=actionLabel?activityActionButton(group,actionLabel,!progressEntries(group==='history').length):'';
  return '<section class="space-group" data-space-group="'+group+'"><div class="space-group-head"><div class="space-group-heading"><h2 class="space-group-title">'+
   name+'</h2>'+filter+'</div>'+(action?'<div class="space-group-actions">'+action+'</div>':'')+
   '</div><div class="space-group-body">'+spaceGroupContents(group,categories)+'</div></section>';
@@ -612,7 +621,7 @@ function refreshSpaceGroup(section,keepScroll=false){
  const rail=body.querySelector('.rail');
  if(rail&&scroll)rail.scrollLeft=scroll;
  const action=section.querySelector('[data-clear-activity]');
- if(action)action.disabled=!progressEntries(group==='history').length;
+ if(action)action.disabled=action.getAttribute('aria-busy')==='true'||!progressEntries(group==='history').length;
 }
 function toggleSpaceFilter(button,open){
  button.setAttribute('aria-expanded',String(open));
@@ -718,12 +727,20 @@ function progressTrack(p){
  const pct=Math.max(0,Math.min(100,100*p.time/p.duration));
  return '<span class="progress-track"><i style="width:'+pct+'%"></i></span>';
 }
+function progressActionIcon(history=false){
+ const path=history?'m6 6 12 12M18 6 6 18':'m5 12 5 5L19 7';
+ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+}
+function activityActionButton(action,label,disabled=false){
+ return '<button type="button" class="space-clear activity-action" data-clear-activity="'+action+
+  '" aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(disabled?' disabled':'')+'>'+
+  progressActionIcon(action==='history')+'</button>';
+}
 function progressActionButton(p,title,history=false){
  const action=history?'hide':'complete',label=history?'Eliminar del historial':'Marcar como visto';
- const path=history?'m6 6 12 12M18 6 6 18':'m5 12 5 5L19 7';
  return '<button type="button" class="icon progress-action" data-progress-action="'+action+'" data-hide-progress="'+esc(p.title)+
-  '" data-hide-episode="'+esc(p.episode||'')+'" aria-label="'+label+': '+esc(title)+'" title="'+label+
-  '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg></button>';
+  '" data-hide-episode="'+esc(p.episode||'')+'" aria-label="'+label+': '+esc(title)+'" title="'+label+'">'+
+  progressActionIcon(history)+'</button>';
 }
 function progressRail(history=false,categories=[],heading=history?'Historial':'Seguir viendo'){
  const entries=progressEntries(history,categories);
@@ -765,14 +782,17 @@ function refreshContinueDialog(){
  const list=dialog.querySelector('.continue-dialog-episodes');
  const focused=list.contains(document.activeElement);
  const history=dialog.dataset.progressHistory==='true';
- list.innerHTML=progressGroupEntries(dialog.dataset.progressGroup,history).map(({p,t,e})=>{
+ const entries=progressGroupEntries(dialog.dataset.progressGroup,history);
+ const action=dialog.querySelector('[data-clear-activity]');
+ action.disabled=action.getAttribute('aria-busy')==='true'||!entries.length;
+ list.innerHTML=entries.map(({p,t,e})=>{
   const name=e?episodeLabel(e,t):t.title,season=t.title!==progressGroupTitle(t)?t.title:'';
   const status=progressEntryStatus(p),playLabel=history&&(p.finished||p.hidden)?'Reproducir':'Continuar';
-  return '<article class="continue-episode"><div class="continue-episode-art"><img src="'+esc(e?.backdrop||artPath(t))+'" alt="">'+progressTrack(p)+
-   '</div><div>'+(season?'<small>'+esc(season)+'</small>':'')+'<h3>'+esc(name)+'</h3>'+(status?'<span>'+esc(status)+'</span>':'')+
-   '</div><div class="continue-episode-actions"><button type="button" class="secondary" data-resume="'+esc(t.id)+
-   '" data-resume-episode="'+esc(p.episode)+'" aria-label="'+playLabel+': '+esc(name)+'">'+watchPlayIcon+playLabel+'</button>'+
-   progressActionButton(p,name,history)+'</div></article>';
+  return '<article class="continue-episode"><button type="button" class="continue-episode-art" data-resume="'+esc(t.id)+
+   '" data-resume-episode="'+esc(p.episode)+'" aria-label="'+playLabel+': '+esc(name)+'"><img src="'+esc(e?.backdrop||artPath(t))+
+   '" alt=""><span class="continue-episode-play" aria-hidden="true">'+watchPlayIcon+'</span>'+progressTrack(p)+
+   '</button><div>'+(season?'<small>'+esc(season)+'</small>':'')+'<h3>'+esc(name)+'</h3>'+(status?'<span>'+esc(status)+'</span>':'')+
+   '</div>'+progressActionButton(p,name,history)+'</article>';
  }).join('')||'<p class="continue-empty">'+(history?'Ya no quedan reproducciones en el historial.':'Ya no quedan reproducciones a medias.')+'</p>';
  if(focused)(list.querySelector('[data-resume]')||dialog.querySelector('.continue-close')).focus({preventScroll:true});
 }
@@ -788,9 +808,12 @@ function openContinueDialog(trigger){
  dialog.dataset.progressHistory=progressHistory;
  dialog.setAttribute('aria-labelledby','continue-series-title');
  const items=isSummerSound(t.id)?'Actuaciones':'Episodios';
- dialog.innerHTML='<div class="continue-dialog-header"><img src="'+esc(artPath(t))+'" alt=""><div><h2 id="continue-series-title">'+
-  esc(progressGroupTitle(t))+'</h2>'+(t.description?'<p>'+esc(t.description)+'</p>':'')+
-  '<a class="detail-return" href="#/titulo/'+esc(t.id)+'">Ver ficha</a></div>'+
+ const destination={'Series':'Ir a la serie','Películas':'Ir a la película','Especiales':'Ir al especial'}[t.category]||'Ir a la ficha';
+ const groupAction=history?'Eliminar todo del historial':'Marcar todo como visto';
+ dialog.innerHTML='<div class="continue-dialog-header"><img src="'+esc(artPath(t))+'" alt=""><div class="continue-dialog-summary"><h2 id="continue-series-title">'+
+  esc(progressGroupTitle(t))+'</h2>'+(t.description?'<p>'+esc(t.description)+'</p>':'')+'<div class="continue-dialog-actions">'+
+  '<a class="detail-return" href="#/titulo/'+esc(t.id)+'">'+destination+'</a>'+
+  activityActionButton(history?'history':'continue',groupAction)+'</div></div>'+
   '<button type="button" class="icon continue-close" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>'+
   '<section class="continue-dialog-content"><h2>'+items+(history?' del historial':' a medias')+'</h2><div class="continue-dialog-episodes"></div></section>';
  dialog.querySelector('.continue-close').onclick=()=>dialog.close();
@@ -1032,22 +1055,57 @@ async function updateProgressEntry(button){
  }catch(error){alert(error.message)}
  finally{button.disabled=false}
 }
+function confirmActivity(title,message,action){
+ if(document.querySelector('.activity-confirmation[open]'))return Promise.resolve(false);
+ const dialog=document.createElement('dialog');
+ dialog.className='activity-confirmation';
+ dialog.setAttribute('role','alertdialog');
+ dialog.setAttribute('aria-labelledby','activity-confirm-title');
+ dialog.setAttribute('aria-describedby','activity-confirm-description');
+ dialog.innerHTML='<div class="activity-confirmation-body"><h2 id="activity-confirm-title">'+esc(title)+'</h2><p id="activity-confirm-description">'+
+  esc(message)+'</p><div class="activity-confirmation-actions"><button type="button" class="secondary activity-cancel" value="cancel" autofocus>Cancelar</button>'+
+  '<button type="button" class="primary" value="confirm">'+esc(action)+'</button></div></div>';
+ return new Promise(resolve=>{
+  dialog.addEventListener('close',()=>{
+   resolve(dialog.returnValue==='confirm');
+   dialog.remove();
+  },{once:true});
+  dialog.addEventListener('click',event=>{
+   const button=event.target.closest('button[value]');
+   if(button)dialog.close(button.value);
+   else if(event.target===dialog)dialog.close();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+ });
+}
 async function clearPersonalActivity(button) {
  const history=button.dataset.clearActivity==='history';
- if(!confirm(history?'¿Eliminar todo el historial?':'¿Marcar como visto todo lo que tienes en Seguir viendo?'))return;
+ const dialog=button.closest('.continue-dialog');
+ const entries=()=>dialog?progressGroupEntries(dialog.dataset.progressGroup,history):progressEntries(history);
+ if(button.disabled||!entries().length)return;
+ const title=history?(dialog?'¿Eliminar este grupo del historial?':'¿Vaciar el historial?'):'¿Marcar todo como visto?';
+ const message=history
+  ?(dialog?'Las reproducciones de este grupo se quitarán del Historial.':'Se quitarán todas las reproducciones del Historial.')+' Tu progreso se conserva.'
+  :(dialog?'Se marcarán como vistas las reproducciones pendientes de este grupo.':'Se marcarán como vistas todas las reproducciones de Seguir viendo.');
  const requestToken=accountToken;
+ if(!await confirmActivity(title,message,history?'Eliminar':'Marcar como visto')||requestToken!==accountToken||!button.isConnected)return;
  button.disabled=true;
+ button.setAttribute('aria-busy','true');
  try{
-  const result=await accountRequest('/progress',history?{action:'clear-history'}:{
-   action:'complete-continue',entries:progressEntries().map(({p})=>progressEntryKey(p))
+  const result=await accountRequest('/progress',history&&!dialog?{action:'clear-history'}:{
+   action:history?'hide-history-entries':'complete-continue',entries:entries().map(({p})=>progressEntryKey(p))
   });
   if(requestToken!==accountToken)return;
-  const completed=new Set(result.completed||[]);
-  progress=progress.map(item=>history?{...item,history_hidden:1}:
-   completed.has(progressEntryKey(item))?completedEntry(item):item);
+  const changed=new Set((history?result.hidden:result.completed)||[]);
+  progress=progress.map(item=>{
+   if(history&&!dialog)return {...item,history_hidden:1};
+   if(!changed.has(progressEntryKey(item)))return item;
+   return history?{...item,history_hidden:1}:completedEntry(item);
+  });
   refreshPersonalView('progress');
  }catch(error){alert(error.message)}
- finally{button.disabled=!progressEntries(history).length}
+ finally{button.removeAttribute('aria-busy');button.disabled=!entries().length}
 }
 function scrollCatalogRail(rail,direction){
  if(!rail)return;
