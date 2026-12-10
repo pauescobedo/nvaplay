@@ -41,7 +41,11 @@ function restoreAccountToken(){
   return token;
  }catch{return ''}
 }
-let saved=[],progress=[];let user=null,accountToken=restoreAccountToken(),sessionPending=!!accountToken;
+const scriptLink = location.hash.startsWith('#/cuenta?')
+ ? new URLSearchParams(location.hash.slice('#/cuenta?'.length)).get('codigo') : null;
+if(scriptLink)history.replaceState(history.state,'','#/cuenta');
+let scriptLinkError='';
+let saved=[],progress=[];let user=null,accountToken=scriptLink?'':restoreAccountToken(),sessionPending=!!(accountToken||scriptLink);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const route=()=>location.hash.slice(1)||"/";
@@ -608,7 +612,7 @@ function spaceGroup(group,name,actionLabel=''){
    (categories.includes(option)?' checked':'')+'><span>'+esc(option)+'</span>'+
    '<svg class="space-filter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L19 7"/></svg></label>').join('')+'</div>'+
   '<span class="space-filter-label" id="'+optionsId+'-selection">'+esc(categories.join(', '))+'</span></div>';
- const action=actionLabel?activityActionButton(group,actionLabel,!progressEntries(group==='history').length):'';
+ const action=actionLabel?activityActionButton(group,actionLabel,!progressEntries(group==='history').length,false):'';
  return '<section class="space-group" data-space-group="'+group+'"><div class="space-group-head"><div class="space-group-heading"><h2 class="space-group-title">'+
   name+'</h2>'+filter+'</div>'+(action?'<div class="space-group-actions">'+action+'</div>':'')+
   '</div><div class="space-group-body">'+spaceGroupContents(group,categories)+'</div></section>';
@@ -692,7 +696,7 @@ function render(){if(sessionPending){drawNav();return}episodeDescriptionResize.d
  else if(r.startsWith("/titulo/")){const t=catalog.find(t=>t.id===r.split("/")[2]);app.innerHTML=t?hero(t,true)+(t.episodes?.length?'<section class="section" id="episodes-public">'+(t.id==='summer-sound-4'?'':'<h2>'+(t.episodes.length===1?'Episodio':'Episodios')+'</h2>')+episodeCards(t)+'</section>':'')+relatedFollowing(t):'<section class="page"><h1>Contenido no encontrado</h1><a href="#/">Volver al inicio</a></section>';bindEpisodeDescriptions();const episodeId=r.split('/')[3];if(episodeId)requestAnimationFrame(()=>document.getElementById('episode-'+episodeId)?.scrollIntoView({block:'center'}));}
  else if(r==="/buscar"){app.innerHTML='<section class="page"><h1>Buscar</h1><input id="query" aria-label="Buscar contenidos" placeholder="Títulos, géneros, episodios..."><div id="results"><p>Encuentra algo para ver.</p></div></section>';document.querySelector("#query").focus();document.querySelector("#query").addEventListener("input",search);}
  else if(r==="/mi-espacio"){app.innerHTML=mySpace()}
- else if(r==="/cuenta"){location.replace('#/');openAccount();}
+ else if(r==="/cuenta"){location.replace('#/');openAccount(true);}
  else if(current==="NVA Live"){renderLive()}
  else if(current){
   const rows=categoryGroups(current).map(group=>row(group.name,group.titles)).join('');
@@ -731,10 +735,10 @@ function progressActionIcon(history=false){
  const path=history?'m6 6 12 12M18 6 6 18':'m5 12 5 5L19 7';
  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
 }
-function activityActionButton(action,label,disabled=false){
- return '<button type="button" class="space-clear activity-action" data-clear-activity="'+action+
+function activityActionButton(action,label,disabled=false,iconOnly=true){
+ return '<button type="button" class="space-clear'+(iconOnly?' activity-action':'')+'" data-clear-activity="'+action+
   '" aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(disabled?' disabled':'')+'>'+
-  progressActionIcon(action==='history')+'</button>';
+  (iconOnly?progressActionIcon(action==='history'):esc(label))+'</button>';
 }
 function progressActionButton(p,title,history=false){
  const action=history?'hide':'complete',label=history?'Eliminar del historial':'Marcar como visto';
@@ -1238,11 +1242,58 @@ function refreshSessionView(){
  refreshPersonalView('favorites');
 }
 function loadFailed(){document.body.classList.remove("catalog-loading");app.innerHTML='<section class="page load-error"><h1>No se ha podido cargar el catálogo</h1><p>Comprueba la conexión e inténtalo de nuevo.</p><button class="primary" id="retry-catalog">Reintentar</button></section>';document.querySelector("#retry-catalog").onclick=()=>{showLoading();connectCatalog()}}
-async function start(){showLoading();updateAvatar();const session=loadAccount(rememberAccount).finally(()=>{sessionPending=false;updateAvatar();drawNav()});await Promise.all([session,connectCatalog(false)]);if(user&&!user.guest&&config.liveTV)void publicLive().catch(()=>{});if(dataMode==="database"){document.body.classList.remove("catalog-loading");render()}}
+async function acceptScriptLink(){
+ if(!scriptLink)return;
+ try{
+  const result=await accountRequest('/script-link',{code:scriptLink});
+  if(!/^[a-f0-9]{64}$/.test(result.token||''))throw Error('Enlace no válido.');
+  accountToken=result.token;
+  storeAccountToken(accountToken);
+ } catch(error) {
+  scriptLinkError=error?.message||'No se pudo abrir la cuenta desde NVA Script.';
+ }
+}
+let sharedNvaSession;
+const prepareSharedSession=probe=>accountRequest('/sso/prepare',{probe},6500);
+async function restorePlaySession(){
+ if(tvLaunch||homeScreenLaunch||location.origin!=="https://beta.cntplay.es"){
+  await acceptScriptLink();await loadAccount(rememberAccount);return false;
+ }
+ try{
+  const {createNvaSharedSession}=await import(new URL("assets/nva-session.js?v=1",document.baseURI).href);
+  sharedNvaSession=createNvaSharedSession("play");
+ }catch{}
+ const returned=await sharedNvaSession?.resume((code,verifier)=>accountRequest('/sso/redeem',{code,verifier},6500));
+ if(returned?.session&&/^[a-f0-9]{64}$/.test(returned.session.token||'')){
+  accountToken=returned.session.token;
+  storeAccountToken(accountToken);
+ }
+ await acceptScriptLink();
+ await loadAccount(rememberAccount);
+ if(!sharedNvaSession||scriptLink||user?.guest)return false;
+ if(returned?.handled){
+  if(user&&(returned.status==="missing"||returned.publish))return sharedNvaSession.share(prepareSharedSession);
+  return false;
+ }
+ return sharedNvaSession.check(Boolean(user));
+}
+async function start(){
+ showLoading();
+ sessionPending=true;
+ updateAvatar();
+ let redirecting=false;
+ const session=restorePlaySession().then(result=>{redirecting=result}).catch(()=>{}).finally(()=>{
+  if(!redirecting){sessionPending=false;updateAvatar();drawNav()}
+ });
+ await Promise.all([session,connectCatalog(false)]);
+ if(redirecting)return;
+ if(user&&!user.guest&&config.liveTV)void publicLive().catch(()=>{});
+ if(dataMode==="database"){document.body.classList.remove("catalog-loading");render()}
+}
 const profileColors=["#475569", "#dc2626", "#a05c32", "#ea580c", "#db2777", "#7c3aed", "#344e79", "#38a5e8", "#0d9488", "#15803d", "#65a30d", "#ffbf00"];
-async function accountRequest(path='',data){const requestToken=accountToken;
+async function accountRequest(path='',data,timeout=20000){const requestToken=accountToken;
  const base='https://nva-play-api.pau-escobedo04.workers.dev';
- const r=await fetch(base+'/api/account'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+requestToken,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,keepalive:path==='/progress'&&!!data,cache:'no-store',signal:AbortSignal.timeout(20000)});
+ const r=await fetch(base+'/api/account'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+requestToken,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,keepalive:path==='/progress'&&!!data,cache:'no-store',signal:AbortSignal.timeout(timeout)});
  const j=await r.json();if(!r.ok){if(r.status===401&&path!='/login'&&requestToken===accountToken){user=null;saved=[];progress=[];accountToken='';storeAccountToken('');refreshSessionView()}const error=Error(j.error||'Cuenta no disponible');error.hasAlternate=j.hasAlternate;throw error}return j;
 }
 async function loadAccount(retry=false){if(!accountToken)return;const currentToken=accountToken;try{const d=await accountRequest();if(accountToken!==currentToken)return;user=d.user;saved=user.guest?[]:d.saved||[];progress=[];if(!user.guest){const p=await accountRequest('/progress').catch(()=>null);if(accountToken===currentToken)progress=p?.progress||[]}}catch{if(retry&&accountToken===currentToken)await loadAccount()}}
@@ -1252,7 +1303,7 @@ function profileAvatarStyle(profile) {
  return profile.guest?'background:#fff;color:'+color:'background:'+color;
 }
 function updateAvatar(){syncBetaGate();const a=document.querySelector('.account');document.body.classList.toggle('account-visitor',!!user?.guest);a.classList.toggle('session-pending',sessionPending);a.classList.toggle('admin-avatar',!sessionPending&&user?.role==='admin');if(sessionPending){a.textContent='';a.setAttribute('aria-label','Comprobando sesión');a.setAttribute('aria-busy','true');return}a.removeAttribute('aria-busy');if(user)a.textContent=user.initial||user.display_name[0].toUpperCase();else a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>';a.classList.toggle('guest',!user);a.style.background=user?.guest?'#fff':avatarColor(user?.color)||'';a.style.color=user?.guest?avatarColor(user.color):'';a.setAttribute('aria-label',user?'Cuenta de '+user.display_name:'Iniciar sesión')}
-function openAccount(){let modal=document.querySelector("#account-modal");if(!modal){modal=document.createElement("dialog");modal.id="account-modal";modal.innerHTML='<button class="account-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="account-modal-body"></div>';document.body.append(modal);modal.querySelector(".account-close").onclick=e=>{e.stopPropagation();closeAccountModal(modal)};modal.onclose=()=>modal.remove();modal.addEventListener("click",e=>{if(e.target===modal)closeAccountModal(modal)});modal.addEventListener("cancel",e=>{e.preventDefault();closeAccountModal(modal)});}renderAccount();if(!modal.open){
+function openAccount(editRequested=false){let modal=document.querySelector("#account-modal");if(!modal){modal=document.createElement("dialog");modal.id="account-modal";modal.innerHTML='<button class="account-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="account-modal-body"></div>';document.body.append(modal);modal.querySelector(".account-close").onclick=e=>{e.stopPropagation();closeAccountModal(modal)};modal.onclose=()=>modal.remove();modal.addEventListener("click",e=>{if(e.target===modal)closeAccountModal(modal)});modal.addEventListener("cancel",e=>{e.preventDefault();closeAccountModal(modal)});}if(editRequested===true)modal.dataset.editRequested="1";renderAccount();if(!modal.open){
  if(!user&&mobileNavigation.matches&&!tvLaunch){
   const heading=modal.querySelector('.account-page>h1');
   heading.tabIndex=-1;
@@ -1273,7 +1324,7 @@ function renderAccount(view="profile"){
 }
 function drawAccount(view="profile"){const target=document.querySelector(".account-modal-body");if(!target)return;
  if(!user&&view==='recovery'){target.innerHTML='<section class="page account-page account-recovery-view"><button class="account-back" type="button"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg> Volver</button><h1>¿Has olvidado tu contraseña?</h1><p>Contacta con la administración de NVA Play para restablecer tu contraseña.</p></section>';target.querySelector('.account-back').onclick=()=>renderAccount('login');return}
- if(!user){target.innerHTML='<section class="page account-page"><h1>Inicia sesión con tu cuenta NVA</h1><form class="account-card" id="login-account"><label>Usuario<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-forgot">¿Has olvidado tu contraseña?</button><p role="status"></p></form></section>';enhanceAccount(target);const f=document.querySelector('#login-account');f.querySelector('.account-forgot').onclick=()=>renderAccount('recovery');f.onsubmit=async e=>{e.preventDefault();await submitAccount(f,async d=>{const result=await accountRequest('/login',d);accountToken=result.token;storeAccountToken(accountToken);user=result.user;saved=[];progress=[];await loadAccount();refreshSessionView();if(config.betaGate)closeAccountModal(target.closest('dialog'));else renderAccount()})};return}
+ if(!user){target.innerHTML='<section class="page account-page"><h1>Inicia sesión con tu cuenta NVA</h1><form class="account-card" id="login-account"><label>Usuario<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-forgot">¿Has olvidado tu contraseña?</button><p role="status"></p></form></section>';enhanceAccount(target);const f=document.querySelector('#login-account');if(scriptLinkError){f.querySelector('[role=status]').textContent=scriptLinkError;scriptLinkError=''}f.querySelector('.account-forgot').onclick=()=>renderAccount('recovery');f.onsubmit=async e=>{e.preventDefault();await submitAccount(f,async d=>{const result=await accountRequest('/login',d);accountToken=result.token;storeAccountToken(accountToken);user=result.user;saved=[];progress=[];await loadAccount();refreshSessionView();if(user&&!user.guest)void sharedNvaSession?.share(prepareSharedSession,true);const modal=target.closest('dialog');if(config.betaGate&&modal?.dataset.editRequested!=='1')closeAccountModal(modal);else renderAccount()})};return}
  const backIcon='<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',logoutIcon='<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m10-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>',lockIcon='<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
  if(user.managed&&view==='password')view='profile';
  if(view==='password'){target.innerHTML='<section class="page account-page account-password-view"><button class="account-back" type="button">'+backIcon+' Volver</button><h1>Cambiar contraseña</h1><form class="account-card" id="password-form"><label>Contraseña actual<input name="current" type="password" required autocomplete="current-password"></label><label>Nueva contraseña<input name="password" type="password" required autocomplete="new-password" maxlength="128"></label><label>Repetir nueva contraseña<input name="repeat" type="password" required autocomplete="new-password" maxlength="128"></label><button class="primary">Cambiar contraseña</button><p role="status"></p></form></section>';enhanceAccount(target);target.querySelector('.account-back').onclick=()=>renderAccount();const w=target.querySelector('#password-form');w.onsubmit=e=>{e.preventDefault();if(w.elements.password.value!==w.elements.repeat.value){w.querySelector('[role=status]').textContent='Las contraseñas nuevas no coinciden.';return}submitAccount(w,async d=>{await accountRequest('/password',{current:d.current,password:d.password});if(user)user.must_change_password=0;w.reset();renderAccount();const toast=document.querySelector('#toast');toast.textContent='Contraseña actualizada';toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2300)})};return}
@@ -1288,7 +1339,7 @@ function drawAccount(view="profile"){const target=document.querySelector(".accou
   }else card.outerHTML='<p class="managed-account-note">Cuenta administrada. Los ajustes de esta cuenta se cambian desde NVA Play Studio.</p>';
   target.querySelector('#account-password').remove();
  }
- const p=target.querySelector('#profile-form');if(p){p.oninput=()=>{target.querySelector('.profile-bubble').style.background=p.elements.color.value};p.onsubmit=e=>{e.preventDefault();submitAccount(p,async d=>{await accountRequest('/profile',{...d,display_name:user.display_name,initial:user.initial||''});await loadAccount();render();renderAccount()})};target.querySelector('#account-password').onclick=()=>renderAccount('password');}target.querySelector('#account-logout').onclick=async()=>{const revocation=accountRequest('/logout',{});storeAccountToken('');accountToken='';user=null;saved=[];progress=[];refreshSessionView();if(config.betaGate)closeAccountModal(target.closest('dialog'));else renderAccount();try{await revocation}catch{const status=document.querySelector('#login-account [role=status]');if(status&&!accountToken)status.textContent='Sesión cerrada en este dispositivo; no se pudo confirmar el cierre en el servidor.'}};
+ const p=target.querySelector('#profile-form');if(p){p.oninput=()=>{target.querySelector('.profile-bubble').style.background=p.elements.color.value};p.onsubmit=e=>{e.preventDefault();submitAccount(p,async d=>{await accountRequest('/profile',{...d,display_name:user.display_name,initial:user.initial||''});await loadAccount();render();renderAccount()})};target.querySelector('#account-password').onclick=()=>renderAccount('password');}target.querySelector('#account-logout').onclick=async()=>{sharedNvaSession?.signedOut();const revocation=accountRequest('/logout',{});storeAccountToken('');accountToken='';user=null;saved=[];progress=[];refreshSessionView();if(config.betaGate)closeAccountModal(target.closest('dialog'));else renderAccount();try{await revocation}catch{const status=document.querySelector('#login-account [role=status]');if(status&&!accountToken)status.textContent='Sesión cerrada en este dispositivo; no se pudo confirmar el cierre en el servidor.'}};
 
 }
 function visitorAccessMarkup(profile){
