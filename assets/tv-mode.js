@@ -31,7 +31,7 @@
   ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]
  };
  function scope(){
-  return document.querySelector('#account-modal[open]') ||
+  return document.querySelector('#account-modal[open],.continue-dialog[open]') ||
    document.querySelector('.watch-page') ||
    document.querySelector('#beta-gate') || document.body;
  }
@@ -57,7 +57,8 @@
   return control.closest(groupSelector)||control;
  }
  function railLabel(rail){
-  return rail?.closest('.section')?.querySelector('.section-head h2')?.textContent?.trim();
+  return rail?.closest('.section')?.querySelector('.section-head h2')?.textContent?.trim()||
+   rail?.closest('.space-group')?.querySelector('.space-group-title')?.textContent?.trim();
  }
  function railEntry(rail,controls){
   const cards=controls.filter(control=>control.matches('.art')&&control.closest('.rail')===rail);
@@ -70,7 +71,7 @@
    (control.closest('.hero-controls')?'Destacados':'');
   const data=control.dataset;
   const action=(control.matches('.hero-controls .dot')&&'slide:'+data.slide)||control.id||control.getAttribute('href')||data.episode||data.watch||
-   data.trailer||data.save||(data.resume&&JSON.stringify([data.resume,data.resumeEpisode]))||
+   data.trailer||data.save||(data.progressGroup&&JSON.stringify([data.progressGroup,data.progressHistory]))||(data.resume&&JSON.stringify([data.resume,data.resumeEpisode]))||
    (data.hideProgress&&JSON.stringify([data.progressAction,data.hideProgress,data.hideEpisode]))||
    control.getAttribute('aria-label')||control.textContent.trim();
   return JSON.stringify([group,control.tagName,action]);
@@ -244,7 +245,7 @@
    return;
   }
   const root=scope();
-  const close=root.querySelector('.account-close,.watch-back');
+  const close=root.querySelector('.account-close,.continue-close,.watch-back');
   const accountBack=root.querySelector('.account-back');
   if(accountBack){accountBack.click();return}
   if(root.classList.contains('watch-page')){
