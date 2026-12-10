@@ -100,7 +100,19 @@ function initRails(){
  const tv=document.documentElement.classList.contains('tv-mode');
  const buttons=[];for(const dir of [-1,1]){const b=document.createElement(tv?'span':'button');b.className='rail-edge '+(dir<0?'left':'right');if(tv)b.setAttribute('aria-hidden','true');else{b.type='button';b.dataset.scroll=dir;b.setAttribute('aria-label',dir<0?'Ver anteriores':'Ver siguientes');}b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(dir<0?'m15 6-6 6 6 6':'m9 6 6 6-6 6')+'"/></svg>';wrap.append(b);buttons.push(b)}
  const header=section.querySelector('.rail-controls');const sync=()=>{const max=rail.scrollWidth-rail.clientWidth,left=rail.scrollLeft>2,right=rail.scrollLeft<max-2;buttons[0].hidden=!left;buttons[1].hidden=!right;if(header){header.hidden=max<=2;header.querySelector('[data-scroll="-1"]').disabled=!left;header.querySelector('[data-scroll="1"]').disabled=!right}};
- rail.addEventListener('scroll',sync,{passive:true});const ro=new ResizeObserver(sync);ro.observe(rail);sync();
+ const cover=rail.classList.contains('rail-continue')?rail.querySelector('.progress-art'):null;
+ const alignArrows=()=>{
+  if(!cover)return;
+  const bounds=cover.getBoundingClientRect();
+  wrap.style.setProperty('--rail-edge-top',bounds.top-wrap.getBoundingClientRect().top+'px');
+  wrap.style.setProperty('--rail-edge-height',bounds.height+'px');
+ };
+ rail.addEventListener('scroll',sync,{passive:true});
+ const ro=new ResizeObserver(()=>{sync();alignArrows()});
+ ro.observe(rail);
+ if(cover)ro.observe(cover);
+ sync();
+ alignArrows();
  }
 }
 const railObserver=new MutationObserver(()=>initRails());railObserver.observe(app,{childList:true,subtree:true});
@@ -756,7 +768,7 @@ function progressRail(history=false,categories=[],heading=history?'Historial':'S
  }
  const shown=new Set();
  const showAction=history||!document.documentElement.classList.contains('tv-mode');
- return '<section class="section">'+(heading?'<div class="section-head"><h2>'+esc(heading)+'</h2></div>':'')+'<div class="rail">'+entries.map(({p,t,e})=>{
+ return '<section class="section">'+(heading?'<div class="section-head"><h2>'+esc(heading)+'</h2></div>':'')+'<div class="rail'+(history?'':' rail-continue')+'">'+entries.map(({p,t,e})=>{
   const key=p.episode?progressGroupKey(t):null;
   if(groups.has(key)){
    if(shown.has(key))return '';
@@ -838,6 +850,12 @@ function playerHeading(t,e,trailer=false){const name=String(t?.title||'Vídeo');
 function returnToPlaybackOrigin(hash,page,close){
  if(page.dataset.returning)return;
  page.dataset.returning='1';
+ const detail=history.state?.nvaDetailRoute;
+ if(detail?.detail===location.hash&&detail.from===hash){
+  pendingDetailReturn=detail;
+  history.back();
+  return;
+ }
  // Keep the player visible until hashchange has rendered the destination.
  if(hash&&hash!==location.hash)location.hash=hash;
  else close();
@@ -845,7 +863,12 @@ function returnToPlaybackOrigin(hash,page,close){
 async function requestPlayback(t,episodeId=null,alternate=false,trailer=false,returnHash=null){
  if(!t)return;
  if(config.betaGate&&!user){openAccount();return}
- returnHash??=route().startsWith('/titulo/')?location.hash:'#/titulo/'+t.id;
+ if(returnHash===null){
+  const detail=history.state?.nvaDetailRoute;
+  const openedFromHome=detail?.detail===location.hash&&detail.from==='#/';
+  if(openedFromHome)returnHash=detail.from;
+  else returnHash=route()==='/'||route().startsWith('/titulo/')?location.hash:'#/titulo/'+t.id;
+ }
  if(!(trailer?canTrailer(t):canPlay(t))){if(!user)openAccount();return}const pending=document.createElement('section');pending.className='watch-page watch-pending';pending.setAttribute('aria-label','Reproductor NVA Play');const ep=t.episodeDetails?.find(e=>e.id===episodeId);
  pending.innerHTML='<div class="watch-stage"><div class="watch-overlay"><button type="button" class="watch-back" aria-label="Volver" title="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></button><div class="watch-heading">'+playerHeading(t,ep,trailer)+'</div></div><div class="watch-spinner" role="status" aria-label="Cargando vídeo"></div><div class="watch-pending-error" hidden></div></div>';
  const close=()=>{pending.remove();document.body.classList.remove('watch-open');window.removeEventListener('hashchange',close);window.removeEventListener('keydown',escape);window.removeEventListener('pagehide',close)};const back=()=>returnToPlaybackOrigin(returnHash,pending,close);const escape=e=>{if(e.key==='Escape')back()};pending.querySelector('.watch-back').onclick=back;document.body.append(pending);document.body.classList.add('watch-open');window.addEventListener('hashchange',close);window.addEventListener('keydown',escape);window.addEventListener('pagehide',close,{once:true});
