@@ -1166,3 +1166,35 @@ html[data-section-swipe="backward"]::view-transition-new(root){animation-name:nv
 @media (max-width:560px){
  .activity-confirmation-body{padding:18px}
 }
+
+.account[data-notification],.account-notification-archive{position:relative}
+.account[data-notification]::before,.account-notification-archive[data-notification]::before{
+ content:"";position:absolute;z-index:1;top:0;right:0;width:8px;height:8px;border-radius:50%;
+ background:var(--yellow);box-shadow:0 0 0 2px #151515;pointer-events:none;
+}
+.account-notification-archive,.notification-dismiss{
+ display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;
+}
+.account-notification-archive{margin-left:auto}
+.account-notification-archive:hover,.notification-dismiss:hover{background:#ffffff12;color:var(--yellow)}
+.account-notification-archive svg,.notification-dismiss svg{
+ width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+}
+#account-modal:has(.account-notifications){width:min(560px,calc(100% - 24px))}
+#account-modal .account-notifications ul{display:grid;gap:12px;list-style:none;padding:0;margin:0}
+#account-modal .account-notifications [role="status"]{margin:0;color:#d0d1d6}
+#account-modal .account-notifications [role="status"]:empty,#account-modal .account-notifications ul:empty{display:none}
+.account-notifications li{
+ position:relative;display:grid;gap:8px;padding:clamp(14px,4vw,20px);
+ border:1px solid #383a43;border-radius:12px;background:#202124;overflow-wrap:anywhere;
+}
+.account-notifications li[data-unread]::before{
+ content:"";position:absolute;inset-block:10px;inset-inline-start:0;width:3px;background:var(--yellow);pointer-events:none;
+}
+.account-notifications .notification-title{font-size:20px;font-weight:650;line-height:1.2}
+.account-notifications li p{margin:0;color:#d0d1d6;white-space:pre-wrap;font-size:16px;line-height:1.55}
+.account-notifications .notification-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:8px}
+.account-notifications .notification-dismiss{margin-left:auto;width:42px;height:42px}
+.account-notifications .notification-actions .primary{font-size:15px;min-height:42px;padding:9px 16px}
+.account-notifications button.notification-bookmark.icon{width:42px;height:42px;min-width:42px;padding:0;display:grid;place-items:center}
+.account-notifications button.notification-bookmark .bookmark-icon{width:22px;height:22px}

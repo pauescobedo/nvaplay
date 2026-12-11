@@ -594,6 +594,15 @@ function refreshBookmarks(id) {
   button.setAttribute('aria-label',selected?'Quitar de mi lista':'Añadir a mi lista');
  }
 }
+async function setListMembership(id,adding){
+ const token=accountToken;
+ await accountRequest('/list',{id,add:adding});
+ if(token!==accountToken)return;
+ saved=adding?[...new Set([...saved,id])]:saved.filter(value=>value!==id);
+ refreshPersonalView('favorites');
+ refreshBookmarks(id);
+ drawInbox();
+}
 function homeRows(){if(!homeSections)return homePersonalSlot('progress')+homePersonalSlot('favorites')+row("Destacados de diciembre",featured)+row("Selección de películas",editorial["Películas"].map(id=>catalog.find(t=>t.id===id)).filter(Boolean))+row("Selección de series",editorial["Series"].map(id=>catalog.find(t=>t.id===id)).filter(Boolean))+row("Selección de especiales",editorial["Especiales"].map(id=>catalog.find(t=>t.id===id)).filter(Boolean));const rows=homeSections.filter(s=>s.id!=="hero").slice();if(!rows.some(s=>s.id==="collection"))rows.unshift({id:"collection",name:"Mi lista"});if(!rows.some(s=>s.id==="continue-watching")){const i=rows.findIndex(s=>s.id==="collection");const list=rows.splice(i,1)[0];rows.unshift({id:"continue-watching"},list);}return rows.map(s=>s.id==="continue-watching"?homePersonalSlot('progress'):s.id==="collection"?homePersonalSlot('favorites'):row(s.name,homeItems.filter(i=>i.section_id===s.id).map(i=>catalog.find(t=>t.id===i.title_id)).filter(Boolean))).join("")}
 const spaceCategories=['Películas','Series','Especiales'];
 const spaceFilters={};
@@ -900,15 +909,19 @@ function play(url,t=null,episodeId=null,options={}){
  const tv=document.documentElement.classList.contains('tv-mode');
  let savePlayback=()=>{}, markEpisode;
  if(real&&t&&user&&!user.guest&&!options.trailer&&v.tagName==='VIDEO'){
- const previous=progress.find(p=>p.title===t.id&&(p.episode||null)===(episodeId||null));let started=false,last=Date.now(),lastSent=null,marking=false,marked=false;const playbackUser=user?.id;
+ const previous=progress.find(p=>p.title===t.id&&(p.episode||null)===(episodeId||null));let started=false,last=Date.now(),lastSent=null,marking=false,marked=false,finished=false;const playbackUser=user?.id;
+ const nearEnd=()=>Number.isFinite(v.duration)&&v.duration>0&&v.duration-v.currentTime<=35&&
+  v.currentTime>=Math.min(30,v.duration*.8);
  const pendingProgress=new Set();
  const updateProgress=p=>{progress=[p,...progress.filter(x=>x.title!==p.title||(x.episode||null)!==p.episode)]};
  const persist=()=>{
   if(!started||marking||marked||user?.id!==playbackUser||!Number.isFinite(v.duration)||!v.duration)return;
-  const p={title:t.id,episode:episodeId||null,time:v.currentTime,duration:v.duration,finished:v.ended,hidden:0};
+  finished=finished||v.ended||nearEnd();
+  const p={title:t.id,episode:episodeId||null,time:finished?v.duration:v.currentTime,duration:v.duration,finished,hidden:0};
   if(lastSent&&lastSent.finished===p.finished&&Math.abs(lastSent.time-p.time)<2)return;
   lastSent=p;updateProgress(p);
-  const request=accountRequest('/progress',{id:t.id,...p}).catch(()=>{if(lastSent===p)lastSent=null});
+  const send=()=>user?.id===playbackUser&&accountRequest('/progress',{id:t.id,...p});
+  const request=(pendingProgress.size?Promise.all(pendingProgress).then(send):send()).catch(()=>{if(lastSent===p)lastSent=null});
   pendingProgress.add(request);
   request.then(()=>pendingProgress.delete(request));
  };
@@ -930,7 +943,13 @@ function play(url,t=null,episodeId=null,options={}){
  const resume=()=>{if(hasResumePosition(previous,v.duration))v.currentTime=previous.time};
  if(mobileWatch)v.addEventListener('playing',resume,{once:true});
  else v.addEventListener('loadedmetadata',resume);
- savePlayback=persist;window.addEventListener('pagehide',savePlayback);v.addEventListener('playing',()=>{started=true});v.addEventListener('timeupdate',()=>{if(Date.now()-last>30000){last=Date.now();persist()}});v.addEventListener('pause',persist);v.addEventListener('ended',persist);
+ savePlayback=persist;window.addEventListener('pagehide',savePlayback);v.addEventListener('playing',()=>{started=true});v.addEventListener('timeupdate',()=>{
+  const now=Date.now();
+  if(now-last>30000||(!finished&&nearEnd())){
+   last=now;
+   persist();
+  }
+ });v.addEventListener('pause',persist);v.addEventListener('ended',persist);
  }
 
 
@@ -1156,7 +1175,7 @@ function scrollCatalogRail(rail,direction){
  const destination=direction>0?stops.find(stop=>stop>position+3):stops.findLast(stop=>stop<position-3);
  if(destination!==undefined)rail.scrollTo({left:destination,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
-app.addEventListener("click",async e=>{const control=e.target.closest("button");if(control?.dataset.clearActivity){await clearPersonalActivity(control);return}if(control?.hasAttribute("data-hero-login")){openAccount();return}if(control?.dataset.progressGroup){openContinueDialog(control);return}if(control?.dataset.resume){const t=catalog.find(x=>x.id===control.dataset.resume),episode=control.dataset.resumeEpisode;control.closest('.continue-dialog')?.close();requestPlayback(t,episode||null);return}if(control?.dataset.hideProgress){await updateProgressEntry(control);return}if(control?.hasAttribute("data-episode-unavailable")){const toast=document.querySelector("#toast");toast.textContent="Este episodio aún no tiene un vídeo disponible.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.dataset.episode){requestPlayback(catalog.find(t=>t.id===control.dataset.title),control.dataset.episode);return}if(control?.dataset.trailer){const t=catalog.find(x=>x.id===control.dataset.trailer);if(t){if(canTrailer(t))requestPlayback(t,null,false,true);else if(!user)openAccount()}return}if(control?.dataset.watch){const t=catalog.find(x=>x.id===control.dataset.watch);if(!t||!canPlay(t))return;if(t.hasVideo){requestPlayback(t);return}if(t?.episodes?.length){const es=orderedEpisodes(t).filter(e=>e.hasVideo),p=readEpisodeProgress(t),i=es.findIndex(e=>e.id===p.episode),ep=i<0?es[0]:p.finished?(es[i+1]||es[0]):es[i];if(ep){requestPlayback(t,ep.id)}else document.querySelector("#episodes-public")?.scrollIntoView({behavior:"smooth"});return}const toast=document.querySelector("#toast");toast.textContent=t?.upcoming?"Este contenido estará disponible próximamente.":"Todavía no hay una fuente de vídeo configurada.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.hasAttribute('data-carousel-playback')){toggleCarouselPlayback(control);return}if(control?.dataset.slide!==undefined){showFeatured(Number(control.dataset.slide));return}if(control?.dataset.scroll){scrollCatalogRail(control.closest(".section")?.querySelector(".rail"),Number(control.dataset.scroll));return}const b=e.target.closest("[data-save]");if(!b||user?.guest)return;const id=b.dataset.save,adding=!saved.includes(id);if(!user){openAccount();return}try{await accountRequest("/list",{id,add:adding});saved=adding?[...saved,id]:saved.filter(x=>x!==id)}catch(e){alert(e.message);return}const toast=document.querySelector("#toast");toast.textContent=adding?"Añadido a tu colección":"Eliminado de tu colección";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);refreshPersonalView('favorites');refreshBookmarks(id);});
+app.addEventListener("click",async e=>{const control=e.target.closest("button");if(control?.dataset.clearActivity){await clearPersonalActivity(control);return}if(control?.hasAttribute("data-hero-login")){openAccount();return}if(control?.dataset.progressGroup){openContinueDialog(control);return}if(control?.dataset.resume){const t=catalog.find(x=>x.id===control.dataset.resume),episode=control.dataset.resumeEpisode;control.closest('.continue-dialog')?.close();requestPlayback(t,episode||null);return}if(control?.dataset.hideProgress){await updateProgressEntry(control);return}if(control?.hasAttribute("data-episode-unavailable")){const toast=document.querySelector("#toast");toast.textContent="Este episodio aún no tiene un vídeo disponible.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.dataset.episode){requestPlayback(catalog.find(t=>t.id===control.dataset.title),control.dataset.episode);return}if(control?.dataset.trailer){const t=catalog.find(x=>x.id===control.dataset.trailer);if(t){if(canTrailer(t))requestPlayback(t,null,false,true);else if(!user)openAccount()}return}if(control?.dataset.watch){const t=catalog.find(x=>x.id===control.dataset.watch);if(!t||!canPlay(t))return;if(t.hasVideo){requestPlayback(t);return}if(t?.episodes?.length){const es=orderedEpisodes(t).filter(e=>e.hasVideo),p=readEpisodeProgress(t),i=es.findIndex(e=>e.id===p.episode),ep=i<0?es[0]:p.finished?(es[i+1]||es[0]):es[i];if(ep){requestPlayback(t,ep.id)}else document.querySelector("#episodes-public")?.scrollIntoView({behavior:"smooth"});return}const toast=document.querySelector("#toast");toast.textContent=t?.upcoming?"Este contenido estará disponible próximamente.":"Todavía no hay una fuente de vídeo configurada.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.hasAttribute('data-carousel-playback')){toggleCarouselPlayback(control);return}if(control?.dataset.slide!==undefined){showFeatured(Number(control.dataset.slide));return}if(control?.dataset.scroll){scrollCatalogRail(control.closest(".section")?.querySelector(".rail"),Number(control.dataset.scroll));return}const b=e.target.closest("[data-save]");if(!b||user?.guest)return;const id=b.dataset.save,adding=!saved.includes(id);if(!user){openAccount();return}try{await setListMembership(id,adding)}catch(e){alert(e.message);return}const toast=document.querySelector("#toast");toast.textContent=adding?"Añadido a tu colección":"Eliminado de tu colección";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);});
 window.addEventListener("hashchange",renderSectionChange);
 let localModeState={enabled:false,version:null}, localCatalogUntil=null;
 const publicBase=()=>"https://nva-play-api.pau-escobedo04.workers.dev";
@@ -1323,18 +1342,137 @@ async function start(){
  if(dataMode==="database"){document.body.classList.remove("catalog-loading");render()}
 }
 const profileColors=["#475569", "#dc2626", "#a05c32", "#ea580c", "#db2777", "#7c3aed", "#344e79", "#38a5e8", "#0d9488", "#15803d", "#65a30d", "#ffbf00"];
+const notificationArchive='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg>';
+const notificationTrash='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7"/></svg>';
+let inbox={token:'',items:[],error:'',ready:false,version:0};
+function currentInbox(){
+ if(inbox.token!==accountToken)inbox={token:accountToken,items:[],error:'',ready:false,version:0};
+ return inbox;
+}
+function updateNotificationIndicators(){
+ const unread=!!user&&currentInbox().items.some(item=>!item.seen);
+ const avatar=document.querySelector('.account');
+ avatar.toggleAttribute('data-notification',unread);
+ if(user&&!sessionPending)avatar.setAttribute('aria-label','Cuenta de '+user.display_name+(unread?', notificaciones nuevas':''));
+ const archive=document.querySelector('.account-notification-archive');
+ if(archive){
+  archive.toggleAttribute('data-notification',unread);
+  archive.setAttribute('aria-label',unread?'Notificaciones nuevas':'Notificaciones');
+ }
+}
+async function refreshNotifications(){
+ if(!user||!accountToken||document.hidden)return;
+ const state=currentInbox();
+ if(state.loading||state.saving)return;
+ state.loading=true;
+ const version=state.version;
+ try{
+  const {notifications}=await accountRequest('/notifications',undefined,8000);
+  if(currentInbox()!==state||state.version!==version)return;
+  const changed=!state.ready||state.error||JSON.stringify(notifications)!==JSON.stringify(state.items);
+  state.items=notifications;state.error='';state.ready=true;
+  updateNotificationIndicators();
+  if(changed)drawInbox();
+  await markInboxRead(state);
+ }catch(error){
+  if(currentInbox()!==state||state.version!==version)return;
+  state.error=error.message;state.ready=true;
+  drawInbox();
+ }finally{state.loading=false}
+}
+async function markInboxRead(state){
+ if(!document.querySelector('#account-modal[open] .account-notifications'))return;
+ const ids=state.items.filter(item=>!item.seen).map(item=>item.id);
+ if(!ids.length)return;
+ try{
+  await accountRequest('/notifications',{action:'seen-batch',ids},8000);
+  if(currentInbox()!==state)return;
+  const seen=new Set(ids);
+  for(const item of state.items)if(seen.has(item.id))item.seen=1;
+  updateNotificationIndicators();
+  drawInbox();
+ }catch(error){
+  if(currentInbox()===state){state.error=error.message;drawInbox()}
+ }
+}
+document.addEventListener('visibilitychange',()=>void refreshNotifications());
+setInterval(()=>void refreshNotifications(),120000);
+function notificationTitleId(item){
+ if(item.allowWatchlist===0||item.allowWatchlist===false)return null;
+ const id=/^#\/titulo\/([a-z0-9-]+)$/.exec(item.url||'')?.[1];
+ return canUsePersonalAreas()&&catalog.some(title=>title.id===id)?id:null;
+}
+function drawInbox(){
+ const panel=document.querySelector('.account-notifications');
+ if(!panel)return;
+ const state=currentInbox(),list=panel.querySelector('ul'),status=panel.querySelector('[role="status"]');
+ const active=list.contains(document.activeElement)?document.activeElement:null;
+ const previousId=active?.closest('li')?.dataset.notice;
+ const previousAction=active?.dataset.noticeAction;
+ status.textContent=state.error||(!state.ready?'Cargando notificaciones…':state.items.length?'':'No tienes notificaciones.');
+ list.innerHTML=state.items.map(item=>{
+  const open=item.url?'<button type="button" class="primary" data-notice-action="link">'+esc(item.label||'Abrir enlace')+'</button>':'';
+  const titleId=notificationTitleId(item),inList=saved.includes(titleId);
+  const bookmarkLabel=inList?'Quitar de Mi lista':'Guardar en Mi lista';
+  const bookmark=titleId?'<button type="button" class="icon notification-bookmark" data-notice-action="save" aria-pressed="'+inList+
+   '" aria-label="'+bookmarkLabel+'" title="'+bookmarkLabel+'"><svg class="bookmark-icon'+(inList?' is-saved':'')+
+   '" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg></button>':'';
+  return '<li data-notice="'+esc(item.id)+'"'+(item.seen?'':' data-unread')+'><strong class="notification-title">'+esc(item.title)+'</strong>'+
+   '<p>'+esc(item.message)+'</p><div class="notification-actions">'+open+bookmark+
+   '<button type="button" class="notification-dismiss" data-notice-action="dismiss" aria-label="Eliminar '+esc(item.title)+'" title="Eliminar notificación">'+notificationTrash+'</button></div></li>';
+ }).join('');
+ if(previousId){
+  const replacement=[...list.querySelectorAll('li')].find(item=>item.dataset.notice===previousId);
+  (replacement?.querySelector('[data-notice-action="'+previousAction+'"]')||list.querySelector('button')||panel.querySelector('.account-back'))?.focus({preventScroll:true});
+ }
+}
+async function handleNotification(event){
+ const button=event.target.closest('button[data-notice-action]');
+ if(!button)return;
+ const state=currentInbox(),item=state.items.find(value=>value.id===button.closest('li').dataset.notice);
+ if(!item||state.saving)return;
+ const action=button.dataset.noticeAction;
+ if(action==='link'&&item.seen){
+  closeAccountModal(document.querySelector('#account-modal'));
+  location.assign(item.url);
+  return;
+ }
+ state.saving=true;
+ state.version++;
+ button.disabled=true;
+ try{
+  if(action==='save'){
+   state.error='';
+   const titleId=notificationTitleId(item);
+   if(titleId)await setListMembership(titleId,!saved.includes(titleId));
+   return;
+  }
+  await accountRequest('/notifications',{id:item.id,action:action==='dismiss'?'dismiss':'seen'});
+  if(currentInbox()!==state)return;
+  if(action==='dismiss')state.items=state.items.filter(value=>value!==item);
+  else item.seen=1;
+  state.error='';
+  updateNotificationIndicators();
+  if(action==='link'&&item.url){
+   closeAccountModal(document.querySelector('#account-modal'));
+   location.assign(item.url);
+  }else drawInbox();
+ }catch(error){
+  if(currentInbox()===state){state.error=error.message;drawInbox()}
+ }finally{state.saving=false;button.disabled=false}
+}
 async function accountRequest(path='',data,timeout=20000){const requestToken=accountToken;
  const base='https://nva-play-api.pau-escobedo04.workers.dev';
  const r=await fetch(base+'/api/account'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+requestToken,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,keepalive:path==='/progress'&&!!data,cache:'no-store',signal:AbortSignal.timeout(timeout)});
  const j=await r.json();if(!r.ok){if(r.status===401&&path!='/login'&&requestToken===accountToken){user=null;saved=[];progress=[];accountToken='';storeAccountToken('');refreshSessionView()}const error=Error(j.error||'Cuenta no disponible');error.hasAlternate=j.hasAlternate;throw error}return j;
 }
-async function loadAccount(retry=false){if(!accountToken)return;const currentToken=accountToken;try{const d=await accountRequest();if(accountToken!==currentToken)return;user=d.user;saved=user.guest?[]:d.saved||[];progress=[];if(!user.guest){const p=await accountRequest('/progress').catch(()=>null);if(accountToken===currentToken)progress=p?.progress||[]}}catch{if(retry&&accountToken===currentToken)await loadAccount()}}
+async function loadAccount(retry=false){if(!accountToken)return;const currentToken=accountToken;try{const d=await accountRequest();if(accountToken!==currentToken)return;user=d.user;void refreshNotifications();saved=user.guest?[]:d.saved||[];progress=[];if(!user.guest){const p=await accountRequest('/progress').catch(()=>null);if(accountToken===currentToken)progress=p?.progress||[]}}catch{if(retry&&accountToken===currentToken)await loadAccount()}}
 function avatarColor(c){return ({'#172554':'#344e79','#263b63':'#344e79','#795548':'#a05c32','#2563eb':'#38a5e8'})[c]||c}
 function profileAvatarStyle(profile) {
  const color=avatarColor(profile.color);
  return profile.guest?'background:#fff;color:'+color:'background:'+color;
 }
-function updateAvatar(){syncBetaGate();const a=document.querySelector('.account');document.body.classList.toggle('account-visitor',!!user?.guest);a.classList.toggle('session-pending',sessionPending);a.classList.toggle('admin-avatar',!sessionPending&&user?.role==='admin');if(sessionPending){a.textContent='';a.setAttribute('aria-label','Comprobando sesión');a.setAttribute('aria-busy','true');return}a.removeAttribute('aria-busy');if(user)a.textContent=user.initial||user.display_name[0].toUpperCase();else a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>';a.classList.toggle('guest',!user);a.style.background=user?.guest?'#fff':avatarColor(user?.color)||'';a.style.color=user?.guest?avatarColor(user.color):'';a.setAttribute('aria-label',user?'Cuenta de '+user.display_name:'Iniciar sesión')}
+function updateAvatar(){syncBetaGate();const a=document.querySelector('.account');document.body.classList.toggle('account-visitor',!!user?.guest);a.classList.toggle('session-pending',sessionPending);a.classList.toggle('admin-avatar',!sessionPending&&user?.role==='admin');a.removeAttribute('data-notification');if(sessionPending){a.textContent='';a.setAttribute('aria-label','Comprobando sesión');a.setAttribute('aria-busy','true');return}a.removeAttribute('aria-busy');if(user)a.textContent=user.initial||user.display_name[0].toUpperCase();else a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>';a.classList.toggle('guest',!user);a.style.background=user?.guest?'#fff':avatarColor(user?.color)||'';a.style.color=user?.guest?avatarColor(user.color):'';a.setAttribute('aria-label',user?'Cuenta de '+user.display_name:'Iniciar sesión');updateNotificationIndicators()}
 function openAccount(editRequested=false){let modal=document.querySelector("#account-modal");if(!modal){modal=document.createElement("dialog");modal.id="account-modal";modal.innerHTML='<button class="account-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="account-modal-body"></div>';document.body.append(modal);modal.querySelector(".account-close").onclick=e=>{e.stopPropagation();closeAccountModal(modal)};modal.onclose=()=>modal.remove();modal.addEventListener("click",e=>{if(e.target===modal)closeAccountModal(modal)});modal.addEventListener("cancel",e=>{e.preventDefault();closeAccountModal(modal)});}if(editRequested===true)modal.dataset.editRequested="1";renderAccount();if(!modal.open){
  if(!user&&mobileNavigation.matches&&!tvLaunch){
   const heading=modal.querySelector('.account-page>h1');
@@ -1358,9 +1496,19 @@ function drawAccount(view="profile"){const target=document.querySelector(".accou
  if(!user&&view==='recovery'){target.innerHTML='<section class="page account-page account-recovery-view"><button class="account-back" type="button"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg> Volver</button><h1>¿Has olvidado tu contraseña?</h1><p>Contacta con la administración de NVA Play para restablecer tu contraseña.</p></section>';target.querySelector('.account-back').onclick=()=>renderAccount('login');return}
  if(!user){target.innerHTML='<section class="page account-page"><h1>Inicia sesión con tu cuenta NVA</h1><form class="account-card" id="login-account"><label>Usuario<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-forgot">¿Has olvidado tu contraseña?</button><p role="status"></p></form></section>';enhanceAccount(target);const f=document.querySelector('#login-account');if(scriptLinkError){f.querySelector('[role=status]').textContent=scriptLinkError;scriptLinkError=''}f.querySelector('.account-forgot').onclick=()=>renderAccount('recovery');f.onsubmit=async e=>{e.preventDefault();await submitAccount(f,async d=>{const result=await accountRequest('/login',d);accountToken=result.token;storeAccountToken(accountToken);user=result.user;saved=[];progress=[];await loadAccount();refreshSessionView();if(user&&!user.guest)void sharedNvaSession?.share(prepareSharedSession,true);const modal=target.closest('dialog');if(config.betaGate&&modal?.dataset.editRequested!=='1')closeAccountModal(modal);else renderAccount()})};return}
  const backIcon='<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',logoutIcon='<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m10-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>',lockIcon='<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+ if(view==='notifications'){
+  target.innerHTML='<section class="page account-page account-notifications"><button type="button" class="account-back">'+backIcon+' Volver</button><h1>Notificaciones</h1><p role="status"></p><ul></ul></section>';
+  target.querySelector('.account-back').onclick=()=>renderAccount();
+  target.querySelector('ul').onclick=handleNotification;
+  drawInbox();
+  void refreshNotifications();
+  return;
+ }
  if(user.managed&&view==='password')view='profile';
  if(view==='password'){target.innerHTML='<section class="page account-page account-password-view"><button class="account-back" type="button">'+backIcon+' Volver</button><h1>Cambiar contraseña</h1><form class="account-card" id="password-form"><label>Contraseña actual<input name="current" type="password" required autocomplete="current-password"></label><label>Nueva contraseña<input name="password" type="password" required autocomplete="new-password" maxlength="128"></label><label>Repetir nueva contraseña<input name="repeat" type="password" required autocomplete="new-password" maxlength="128"></label><button class="primary">Cambiar contraseña</button><p role="status"></p></form></section>';enhanceAccount(target);target.querySelector('.account-back').onclick=()=>renderAccount();const w=target.querySelector('#password-form');w.onsubmit=e=>{e.preventDefault();if(w.elements.password.value!==w.elements.repeat.value){w.querySelector('[role=status]').textContent='Las contraseñas nuevas no coinciden.';return}submitAccount(w,async d=>{await accountRequest('/password',{current:d.current,password:d.password});if(user)user.must_change_password=0;w.reset();renderAccount();const toast=document.querySelector('#toast');toast.textContent='Contraseña actualizada';toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2300)})};return}
- target.innerHTML='<section class="page account-page account-profile-view"><h1>Mi cuenta</h1><div class="account-identity"><span class="profile-bubble'+(user.role==='admin'?' admin-avatar':'')+'" style="'+esc(profileAvatarStyle(user))+'">'+esc(user.initial||user.display_name[0].toUpperCase())+'</span><div><h2>'+esc(user.display_name)+'</h2><p>@'+esc(user.username)+'</p></div></div><div class="account-card"><form id="profile-form"><fieldset><legend>Color de perfil</legend><div class="color-grid">'+profileColors.map((c,i)=>'<label class="color-choice" style="--swatch:'+c+'"><input type="radio" name="color" value="'+c+'" '+(c===avatarColor(user.color)?'checked':'')+' aria-label="'+["Gris","Rojo","Marrón","Naranja","Rosa","Lila","Azul oscuro","Azul claro","Turquesa","Verde oscuro","Verde claro","Amarillo"][i]+'"></label>').join('')+'</div></fieldset><button class="primary">Guardar color</button><p role="status"></p></form></div><button class="account-menu-action" id="account-password" type="button">'+lockIcon+'<span>Cambiar contraseña</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><button class="account-menu-action" id="account-logout" type="button">'+logoutIcon+'<span>Cerrar sesión</span></button></section>';
+ target.innerHTML='<section class="page account-page account-profile-view"><h1>Mi cuenta</h1><div class="account-identity"><span class="profile-bubble'+(user.role==='admin'?' admin-avatar':'')+'" style="'+esc(profileAvatarStyle(user))+'">'+esc(user.initial||user.display_name[0].toUpperCase())+'</span><div><h2>'+esc(user.display_name)+'</h2><p>@' +esc(user.username)+'</p></div><button type="button" class="account-notification-archive" title="Notificaciones" aria-label="Notificaciones">'+notificationArchive+'</button></div><div class="account-card"><form id="profile-form"><fieldset><legend>Color de perfil</legend><div class="color-grid">'+profileColors.map((c,i)=>'<label class="color-choice" style="--swatch:'+c+'"><input type="radio" name="color" value="'+c+'" '+(c===avatarColor(user.color)?'checked':'')+' aria-label="'+["Gris","Rojo","Marrón","Naranja","Rosa","Lila","Azul oscuro","Azul claro","Turquesa","Verde oscuro","Verde claro","Amarillo"][i]+'"></label>').join('')+'</div></fieldset><button class="primary">Guardar color</button><p role="status"></p></form></div><button class="account-menu-action" id="account-password" type="button">'+lockIcon+'<span>Cambiar contraseña</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><button class="account-menu-action" id="account-logout" type="button">'+logoutIcon+'<span>Cerrar sesión</span></button></section>';
+ target.querySelector('.account-notification-archive').onclick=()=>renderAccount('notifications');
+ updateNotificationIndicators();
  if(user.managed||user.guest){
   const card=target.querySelector('#profile-form').closest('.account-card');
   if(user.guest){
