@@ -24,7 +24,8 @@
  let restoring = false;
  let entering = true;
  let livePlayPending=false;
- let menuOrigin,sliderOrigin,liveRowOrigin;
+ let menuOrigin,liveRowOrigin;
+ let backPlayer,backPressedAt;
  let searchQuery = '';
  history.replaceState({...history.state,nvaTvDepth:depth},'');
  const directions = {
@@ -199,35 +200,25 @@
  }
  function transportArrow(control,[horizontal,vertical],controls){
   const transport=control?.closest('.watch-transport');
-  if(!transport)return false;
-  const buttons=controls.filter(element=>transport.contains(element)&&element.matches('button'));
+  if(!transport||transport.matches('.live-transport'))return false;
   const stage=transport.closest('.watch-stage');
   const video=stage.querySelector('video');
-  if(control.matches('.watch-seek')){
+  const play=transport.querySelector('[data-control="play"]');
+  const seek=transport.querySelector('.watch-seek');
+  const next=controls.find(element=>element.matches('.watch-next-toggle'));
+  if(control===seek){
    if(horizontal&&Number.isFinite(video.duration)&&video.duration>0){
     control.value=Math.max(0,Math.min(video.duration,video.currentTime+horizontal*5));
     control.dispatchEvent(new Event('input',{bubbles:true}));
     control.dispatchEvent(new Event('change',{bubbles:true}));
-   }else if(vertical>0){
-    focusControl(buttons.includes(sliderOrigin)?sliderOrigin:buttons.find(button=>button.dataset.control==='play'));
-   }else if(vertical<0){
-    focusControl(controls.find(element=>element.matches('.watch-back')));
-   }
+   }else if(vertical)focusControl(vertical>0&&next?next:play);
    return true;
   }
-  if(horizontal){
-   focusControl(buttons[buttons.indexOf(control)+horizontal]);
-   return true;
-  }
-  if(vertical<0&&['play','back','forward'].includes(control.dataset.control)){
-   const seek=transport.querySelector('.watch-seek');
-   if(controls.includes(seek)&&Number.isFinite(video.duration)){
-    sliderOrigin=control;
-    focusControl(seek);
-    return true;
-   }
-  }
-  return false;
+  if(control!==play)return false;
+  if(horizontal>0&&controls.includes(seek)&&Number.isFinite(video.duration)&&video.duration>0)focusControl(seek);
+  if(vertical<0)focusControl(controls.find(element=>element.matches('.watch-back')));
+  if(vertical>0)focusControl(next);
+  return true;
  }
  function defaultFocus(root,controls){
   if(root.classList.contains('watch-page')){
@@ -249,9 +240,22 @@
   const close=root.querySelector('.account-close,.continue-close,.watch-back,.activity-cancel');
   const accountBack=root.querySelector('.account-back');
   if(accountBack){accountBack.click();return}
-  if(root.classList.contains('watch-page')){
+  const stage=root.matches('.watch-page:not(.watch-pending)')?root.querySelector('.watch-stage:has(.watch-seek)'):null;
+  if(stage){
+   const now=performance.now();
+   if(backPlayer===stage&&now-backPressedAt<=900){
+    backPlayer=null;
+    close?.click();
+    return;
+   }
+   backPlayer=stage;
+   backPressedAt=now;
    const next=root.querySelector('.watch-next-toggle[aria-expanded="true"]');
-   if(next){next.click();focusControl(next);return}
+   next?.click();
+   stage.classList.add('tv-controls-hidden');
+   stage.tabIndex=-1;
+   stage.focus({preventScroll:true});
+   return;
   }
   if(close){close.click();return}
   if(page==='#/'){
@@ -317,7 +321,20 @@
   const editing=current?.matches('input:not([type="range"]),textarea,select,[contenteditable="true"]');
   if(['Escape','BrowserBack','GoBack','Backspace'].includes(event.key)){
    if(event.key==='Backspace'&&editing)return;
-   event.preventDefault();event.stopImmediatePropagation();back();return;
+   event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)back();return;
+  }
+  const hiding=root.classList.contains('watch-page')&&root.querySelector('.tv-controls-hidden');
+  if(hiding&&(directions[event.key]||['Accept','Enter',' '].includes(event.key))){
+   event.preventDefault();event.stopImmediatePropagation();
+   backPlayer=null;
+   hiding.classList.remove('tv-controls-hidden','controls-asleep');
+   focusControl(hiding.querySelector('[data-control="play"]'));
+   return;
+  }
+  if((event.key==='Accept'||event.key==='Enter')&&current?.matches('.watch-seek')){
+   event.preventDefault();
+   focusControl(current.closest('.watch-controls').querySelector('[data-control="play"]'));
+   return;
   }
   if(current?.matches('select,textarea,[contenteditable="true"]'))return;
   if(editing&&!['ArrowUp','ArrowDown'].includes(event.key))return;
@@ -349,6 +366,10 @@
    return;
   }
   if(root===document.body&&liveArrow(current,direction,available))return;
+  if(current?.matches('.watch-next-toggle')&&direction[1]<0){
+   focusControl(available.find(element=>element.matches('.watch-controls [data-control="play"]')));
+   return;
+  }
   if(transportArrow(current,direction,available))return;
   const controls=available.filter(control=>!control.matches('.watch-seek'));
   const target=controls.includes(current)
@@ -365,6 +386,7 @@
   requestAnimationFrame(()=>{
    pending=false;
    const root=scope(),current=document.activeElement;
+   if(root.classList.contains('watch-page')&&root.querySelector('.tv-controls-hidden'))return;
    const controls=visibleControls(root);
    const isPage=root===document.body;
    if(isPage&&page==='#/live'&&livePlayPending){

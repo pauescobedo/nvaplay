@@ -683,6 +683,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
  }
 }
 .progress-action svg,.activity-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #000) drop-shadow(0 0 2px #000)}
+.progress-action[data-progress-group] svg{fill:currentColor;stroke:none}
 .live-stage.live-connecting .live-status,.live-stage.live-connecting .live-channel,.live-stage.live-connecting .live-next{visibility:hidden!important}
 .live-stage:has(.live-start:not([hidden])) .live-message{visibility:hidden}
 .live-stage .live-channel{filter:drop-shadow(0 1px 3px #0006)}
@@ -976,22 +977,22 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
  visibility:visible;opacity:1;pointer-events:auto;
 }
 .tv-mode .watch-start-fallback{display:none}
-.tv-mode .watch-stage:not(.live-stage) .watch-controls{
- display:grid;grid-template-columns:repeat(4,44px) minmax(0,1fr) max-content;
- grid-template-rows:auto auto;gap:8px;
+.tv-mode .watch-page .watch-controls{
+ display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:18px;
 }
-.tv-mode .watch-stage:not(.live-stage) .watch-controls>button{grid-row:2}
-.tv-mode .watch-controls>[data-control="back"]{grid-column:1}
-.tv-mode .watch-controls>[data-control="play"]{grid-column:2}
-.tv-mode .watch-controls>[data-control="forward"]{grid-column:3}
-.tv-mode .watch-controls>[data-control="expand"]{grid-column:4}
-.tv-mode .watch-controls>.watch-mark-seen{grid-column:5}
-.tv-mode .watch-controls>.watch-clock{grid-row:1;grid-column:1;text-align:left}
-.tv-mode .watch-controls>.watch-clock-remaining{grid-column:6}
-.tv-mode .watch-controls>.watch-seek{grid-row:1;grid-column:2/6;min-width:0;width:100%}
+.tv-mode .watch-page .watch-controls>[data-control="play"]{grid-area:1/1}
+.tv-mode .watch-page .watch-controls>.watch-seek{grid-area:1/2;width:100%;margin:0}
+.tv-mode .watch-page .watch-controls>:not([data-control="play"],.watch-seek),
+.tv-mode .watch-page .watch-chapter-control{display:none}
+.tv-mode .watch-page .watch-controls>.watch-seek:focus{
+ outline-offset:3px;background-size:100% 6px;
+}
+.tv-mode .watch-page .watch-stage.tv-controls-hidden{outline:none}
+.tv-mode .watch-page .watch-stage.tv-controls-hidden :is(.watch-overlay,.watch-transport,.watch-next-toggle,.watch-upnext,.watch-skip-intro){
+ opacity:0;visibility:hidden;pointer-events:none;
+}
 .tv-mode .watch-stage .watch-controls>:is(.watch-volume,[data-control="volume"],.live-control-space){display:none}
 .tv-mode .watch-controls>[data-control="play"]{justify-self:center}
-.tv-mode .watch-controls>.watch-mark-seen[aria-pressed="true"]{color:var(--yellow)}
 .tv-mode .live-transport .watch-controls>[data-control="expand"]{order:-1}
 .tv-mode .live-stage.live-first-load .live-transport,
 .tv-mode .live-page:focus-within .live-stage.controls-asleep .live-transport{

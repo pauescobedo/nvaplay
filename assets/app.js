@@ -732,9 +732,9 @@ function progressEntries(history=false,categories=[]){
   return history||!p.episode||e?[{p,t,e}]:[];
  });
 }
-function progressGroupKey(t){
+function progressGroupKey(t,history){
  if(t.category==='Series')return t.collection?'collection:'+t.collection:'title:'+t.id;
- return isSummerSound(t.id)?'title:'+t.id:null;
+ return isSummerSound(t.id)||(!history&&t.category==='Especiales')?'title:'+t.id:null;
 }
 function progressGroupTitle(t){return t.category==='Series'&&t.collection?t.collection:t.title}
 function progressEntryStatus(p){return p.finished?'Visto':p.hidden?'':remainingLabel(p)}
@@ -763,22 +763,31 @@ function progressRail(history=false,categories=[],heading=history?'Historial':'S
  if(!entries.length)return '';
  const groups=new Map();
  for(const {p,t} of entries){
-  const key=p.episode?progressGroupKey(t):null;
+  const key=p.episode?progressGroupKey(t,history):null;
   if(key)groups.set(key,(groups.get(key)||0)+1);
  }
  const shown=new Set();
  const showAction=history||!document.documentElement.classList.contains('tv-mode');
  return '<section class="section">'+(heading?'<div class="section-head"><h2>'+esc(heading)+'</h2></div>':'')+'<div class="rail'+(history?'':' rail-continue')+'">'+entries.map(({p,t,e})=>{
-  const key=p.episode?progressGroupKey(t):null;
+  const key=p.episode?progressGroupKey(t,history):null;
   if(groups.has(key)){
    if(shown.has(key))return '';
    shown.add(key);
    const name=esc(progressGroupTitle(t)),count=groups.get(key);
    const item=isSummerSound(t.id)?(count===1?' actuación':' actuaciones'):(count===1?' episodio':' episodios');
+   const pendingLabel=isSummerSound(t.id)?'actuaciones pendientes':'episodios pendientes';
    const countLabel=count+item+(history?'':count===1?' pendiente':' pendientes');
-   return '<article class="tile progress-tile"><div class="progress-art"><button class="art" data-progress-group="'+esc(key)+
-    '" data-progress-history="'+history+'" data-tooltip="'+name+'" aria-label="'+name+'" aria-haspopup="dialog"><img src="'+esc(artPath(t))+
-    '" alt=""></button></div><strong class="progress-series-name">'+name+'</strong><small>'+countLabel+'</small></article>';
+   const groupAttributes=' data-progress-group="'+esc(key)+'" data-progress-history="'+history+'" aria-haspopup="dialog"';
+   const cover='<img src="'+esc(artPath(t))+'" alt="">';
+   const actions=history
+    ?'<button class="art"'+groupAttributes+' data-tooltip="'+name+'" aria-label="'+name+'">'+cover+'</button>'
+    :'<button class="art" data-resume="'+esc(t.id)+'" data-resume-episode="'+esc(p.episode)+'" data-tooltip="'+name+
+      '" aria-label="Continuar: '+name+', '+esc(episodeLabel(e,t))+'">'+cover+progressTrack(p)+'</button>'+
+     '<button type="button" class="icon progress-action"'+groupAttributes+' aria-label="Ver '+pendingLabel+' de '+name+
+      '"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/>'+
+      '<circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>';
+   return '<article class="tile progress-tile"><div class="progress-art">'+actions+
+    '</div><strong class="progress-series-name">'+name+'</strong><small>'+countLabel+'</small></article>';
   }
   const title=e?episodeLabel(e,t):t.title;
   const status=progressEntryStatus(p);
@@ -789,7 +798,7 @@ function progressRail(history=false,categories=[],heading=history?'Historial':'S
  }).join('')+'</div></section>';
 }
 function progressGroupEntries(key,history){
- return progressEntries(history).filter(({t,p})=>p.episode&&progressGroupKey(t)===key);
+ return progressEntries(history).filter(({t,p})=>p.episode&&progressGroupKey(t,history)===key);
 }
 function refreshContinueDialog(){
  const dialog=app.querySelector('.continue-dialog');
