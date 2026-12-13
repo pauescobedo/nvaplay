@@ -625,6 +625,7 @@ function spaceGroupContents(group,categories){
 }
 function spaceGroup(group,name,actionLabel=''){
  const categories=spaceSelection(group),label='Filtrar '+esc(name),optionsId='space-filter-'+group;
+ const visible=group==='list'||progressEntries(group==='history').length>0;
  const filter='<div class="space-filter"><button type="button" class="space-filter-toggle" data-space-filter-toggle aria-label="'+
   label+'" aria-expanded="false" aria-controls="'+optionsId+'" aria-describedby="'+optionsId+'-selection"'+(categories.length?' data-active':'')+'>'+
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>'+
@@ -633,20 +634,25 @@ function spaceGroup(group,name,actionLabel=''){
    (categories.includes(option)?' checked':'')+'><span>'+esc(option)+'</span>'+
    '<svg class="space-filter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L19 7"/></svg></label>').join('')+'</div>'+
   '<span class="space-filter-label" id="'+optionsId+'-selection">'+esc(categories.join(', '))+'</span></div>';
- const action=actionLabel?activityActionButton(group,actionLabel,!progressEntries(group==='history').length,false):'';
- return '<section class="space-group" data-space-group="'+group+'"><div class="space-group-head"><div class="space-group-heading"><h2 class="space-group-title">'+
+ const action=actionLabel?activityActionButton(group,actionLabel,!visible,false):'';
+ return '<section class="space-group" data-space-group="'+group+'"'+(visible?'':' hidden')+'><div class="space-group-head"><div class="space-group-heading"><h2 class="space-group-title">'+
   name+'</h2>'+filter+'</div>'+(action?'<div class="space-group-actions">'+action+'</div>':'')+
   '</div><div class="space-group-body">'+spaceGroupContents(group,categories)+'</div></section>';
 }
 function refreshSpaceGroup(section,keepScroll=false){
  const group=section.dataset.spaceGroup;
+ section.hidden=group!=='list'&&!progressEntries(group==='history').length;
+ if(section.hidden){
+  const filter=section.querySelector('[data-space-filter-toggle][aria-expanded="true"]');
+  if(filter)toggleSpaceFilter(filter,false);
+ }
  const body=section.querySelector('.space-group-body');
  const scroll=keepScroll?body.querySelector('.rail')?.scrollLeft:0;
  body.innerHTML=spaceGroupContents(group,spaceSelection(group));
  const rail=body.querySelector('.rail');
  if(rail&&scroll)rail.scrollLeft=scroll;
  const action=section.querySelector('[data-clear-activity]');
- if(action)action.disabled=action.getAttribute('aria-busy')==='true'||!progressEntries(group==='history').length;
+ if(action)action.disabled=action.getAttribute('aria-busy')==='true'||section.hidden;
 }
 function toggleSpaceFilter(button,open){
  button.setAttribute('aria-expanded',String(open));
@@ -809,14 +815,24 @@ function progressRail(history=false,categories=[],heading=history?'Historial':'S
 function progressGroupEntries(key,history){
  return progressEntries(history).filter(({t,p})=>p.episode&&progressGroupKey(t,history)===key);
 }
-function refreshContinueDialog(){
- const dialog=app.querySelector('.continue-dialog');
+document.addEventListener('pointerdown',event=>{
+ if(event.pointerType==='mouse')document.documentElement.setAttribute('data-activity-pointer','');
+},{capture:true,passive:true});
+document.addEventListener('keydown',event=>{
+ if(!['Alt','Control','Meta','Shift'].includes(event.key))document.documentElement.removeAttribute('data-activity-pointer');
+},{capture:true});
+function isActivityPointer(){
+ const root=document.documentElement;
+ return !root.classList.contains('tv-mode')&&!mobileNavigation.matches&&root.hasAttribute('data-activity-pointer');
+}
+function refreshContinueDialog(dialog=app.querySelector('.continue-dialog[open]')){
  if(!dialog)return;
  if(!canUsePersonalAreas()){dialog.close();return}
  const list=dialog.querySelector('.continue-dialog-episodes');
  const focused=list.contains(document.activeElement);
  const history=dialog.dataset.progressHistory==='true';
  const entries=progressGroupEntries(dialog.dataset.progressGroup,history);
+ if(!entries.length&&dialog.open){dialog.close();return}
  const action=dialog.querySelector('[data-clear-activity]');
  action.disabled=action.getAttribute('aria-busy')==='true'||!entries.length;
  list.innerHTML=entries.map(({p,t,e})=>{
@@ -828,7 +844,7 @@ function refreshContinueDialog(){
    '</button><div>'+(season?'<small>'+esc(season)+'</small>':'')+'<h3>'+esc(name)+'</h3>'+(status?'<span>'+esc(status)+'</span>':'')+
    '</div>'+progressActionButton(p,name,history)+'</article>';
  }).join('')||'<p class="continue-empty">'+(history?'Ya no quedan reproducciones en el historial.':'Ya no quedan reproducciones a medias.')+'</p>';
- if(focused)(list.querySelector('[data-resume]')||dialog.querySelector('.continue-close')).focus({preventScroll:true});
+ if(focused&&!isActivityPointer())(list.querySelector('[data-resume]')||dialog.querySelector('.continue-close')).focus({preventScroll:true});
 }
 function openContinueDialog(trigger){
  const {progressGroup:key,progressHistory}=trigger.dataset;
@@ -854,14 +870,21 @@ function openContinueDialog(trigger){
  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
  dialog.addEventListener('close',()=>{
   dialog.remove();
-  if(!trigger.isConnected&&canUsePersonalAreas()&&!document.body.classList.contains('watch-open')){
-   const button=[...app.querySelectorAll('[data-progress-group]')].find(item=>item.dataset.progressGroup===key&&item.dataset.progressHistory===progressHistory);
-   (button||app.querySelector('.space-clear')||document.querySelector('.account'))?.focus({preventScroll:true});
+  if(!trigger.isConnected&&canUsePersonalAreas()&&!document.body.classList.contains('watch-open')&&!isActivityPointer()){
+   const button=[...app.querySelectorAll('[data-progress-group]')].find(item=>item.dataset.progressGroup===key&&
+    item.dataset.progressHistory===progressHistory&&!item.closest('[hidden]'));
+   (button||app.querySelector('.space-group:not([hidden]) .space-filter-toggle')||document.querySelector('.account'))?.focus({preventScroll:true});
   }
  });
  app.append(dialog);
- refreshContinueDialog();
+ refreshContinueDialog(dialog);
+ const heading=dialog.querySelector('#continue-series-title');
+ if(isActivityPointer()){
+  heading.tabIndex=-1;
+  heading.setAttribute('autofocus','');
+ }
  dialog.showModal();
+ if(heading.hasAttribute('autofocus'))heading.focus({preventScroll:true});
 }
 function promoLabel(t){return t?.id==="paranormal-prologo"?"Teaser":t?.id==="mis-amigos"?"Adelanto":"Tráiler"}
 function playerHeading(t,e,trailer=false){const name=String(t?.title||'Vídeo');if(trailer)return '<small>'+esc(name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1'))+'</small><h1>'+esc(promoLabel(t))+'</h1>';if(!e)return '<h1>'+esc(name)+'</h1>'+(t?.id==='the-navies'&&!/^(Tráiler|Teaser) ·/.test(name)?'<small class="watch-concert-date">21 de noviembre de 2026</small>':'');const series=name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1');const ep=String(e.title||'').replace(/^[✪★☆⭐🌟]+\s*/u,'');return '<small>'+esc(series)+'</small><h1>'+esc(episodeLabel(e,t))+'</h1>'}
@@ -1098,6 +1121,7 @@ const completedEntry=p=>({...p,time:p.duration,finished:1,hidden:0,history_hidde
 async function updateProgressEntry(button){
  const {hideProgress:id,hideEpisode,progressAction:action}=button.dataset;
  const episode=hideEpisode||null,requestToken=accountToken;
+ const dialog=button.closest('.continue-dialog');
  button.disabled=true;
  try{
   await accountRequest('/progress',{id,episode,action});
@@ -1106,6 +1130,7 @@ async function updateProgressEntry(button){
    if(item.title!==id||(item.episode||null)!==episode)return item;
    return action==='hide'?{...item,history_hidden:1}:completedEntry(item);
   });
+  if(dialog?.open)dialog.close();
   refreshPersonalView('progress');
  }catch(error){alert(error.message)}
  finally{button.disabled=false}
@@ -1158,6 +1183,7 @@ async function clearPersonalActivity(button) {
    if(!changed.has(progressEntryKey(item)))return item;
    return history?{...item,history_hidden:1}:completedEntry(item);
   });
+  if(dialog?.open)dialog.close();
   refreshPersonalView('progress');
  }catch(error){alert(error.message)}
  finally{button.removeAttribute('aria-busy');button.disabled=!entries().length}

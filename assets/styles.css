@@ -678,8 +678,15 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
  :root:not(.tv-mode) .progress-art .progress-action{
   opacity:0;pointer-events:none;transition:opacity .18s ease,color .18s ease;
  }
- :root:not(.tv-mode) .progress-art:is(:hover,:focus-within) .progress-action{
+ :root:not(.tv-mode) .progress-art:hover .progress-action,
+ :root:not(.tv-mode,[data-activity-pointer]) .progress-art:has(:focus-visible) .progress-action{
   opacity:1;pointer-events:auto;
+ }
+ :root:not(.tv-mode) :is(.progress-action,.space-clear,.continue-dialog .detail-return,.continue-close,.continue-episode-art,.activity-confirmation button):focus-visible{
+  outline:2px solid #ffffffcf;outline-offset:2px;
+ }
+ :root[data-activity-pointer]:not(.tv-mode) :is(.progress-action,.space-clear,.continue-dialog .detail-return,.continue-close,.continue-episode-art,.activity-confirmation button):focus{
+  outline:none;
  }
 }
 .progress-action svg,.activity-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #000) drop-shadow(0 0 2px #000)}
@@ -1124,6 +1131,7 @@ html[data-section-swipe="backward"]::view-transition-new(root){animation-name:nv
 .continue-dialog-summary{min-width:0}
 .continue-dialog h2,.continue-dialog h3{margin:0}
 .continue-dialog-header h2{font-size:clamp(22px,4vw,30px);line-height:1.1}
+.continue-dialog-header h2[tabindex="-1"]:focus{outline:none}
 .continue-dialog-header p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.45;margin:8px 0 0;color:#d1d2d6}
 .continue-dialog-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 .continue-dialog-actions .detail-return,.continue-dialog-actions button{
