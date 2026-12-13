@@ -1172,31 +1172,37 @@ function scrollCatalogRail(rail,direction){
  const position=Math.min(limit,Math.max(0,rail.scrollLeft));
  const left=rail.getBoundingClientRect().left;
  const stops=[0,...[...rail.children].map(card=>Math.min(limit,Math.max(0,card.getBoundingClientRect().left-left+rail.scrollLeft))),limit];
- const destination=direction>0?stops.find(stop=>stop>position+3):stops.findLast(stop=>stop<position-3);
+ const destination=direction>0?stops.find(stop=>stop>position+3):stops.reverse().find(stop=>stop<position-3);
  if(destination!==undefined)rail.scrollTo({left:destination,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 app.addEventListener("click",async e=>{const control=e.target.closest("button");if(control?.dataset.clearActivity){await clearPersonalActivity(control);return}if(control?.hasAttribute("data-hero-login")){openAccount();return}if(control?.dataset.progressGroup){openContinueDialog(control);return}if(control?.dataset.resume){const t=catalog.find(x=>x.id===control.dataset.resume),episode=control.dataset.resumeEpisode;control.closest('.continue-dialog')?.close();requestPlayback(t,episode||null);return}if(control?.dataset.hideProgress){await updateProgressEntry(control);return}if(control?.hasAttribute("data-episode-unavailable")){const toast=document.querySelector("#toast");toast.textContent="Este episodio aún no tiene un vídeo disponible.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.dataset.episode){requestPlayback(catalog.find(t=>t.id===control.dataset.title),control.dataset.episode);return}if(control?.dataset.trailer){const t=catalog.find(x=>x.id===control.dataset.trailer);if(t){if(canTrailer(t))requestPlayback(t,null,false,true);else if(!user)openAccount()}return}if(control?.dataset.watch){const t=catalog.find(x=>x.id===control.dataset.watch);if(!t||!canPlay(t))return;if(t.hasVideo){requestPlayback(t);return}if(t?.episodes?.length){const es=orderedEpisodes(t).filter(e=>e.hasVideo),p=readEpisodeProgress(t),i=es.findIndex(e=>e.id===p.episode),ep=i<0?es[0]:p.finished?(es[i+1]||es[0]):es[i];if(ep){requestPlayback(t,ep.id)}else document.querySelector("#episodes-public")?.scrollIntoView({behavior:"smooth"});return}const toast=document.querySelector("#toast");toast.textContent=t?.upcoming?"Este contenido estará disponible próximamente.":"Todavía no hay una fuente de vídeo configurada.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.hasAttribute('data-carousel-playback')){toggleCarouselPlayback(control);return}if(control?.dataset.slide!==undefined){showFeatured(Number(control.dataset.slide));return}if(control?.dataset.scroll){scrollCatalogRail(control.closest(".section")?.querySelector(".rail"),Number(control.dataset.scroll));return}const b=e.target.closest("[data-save]");if(!b||user?.guest)return;const id=b.dataset.save,adding=!saved.includes(id);if(!user){openAccount();return}try{await setListMembership(id,adding)}catch(e){alert(e.message);return}const toast=document.querySelector("#toast");toast.textContent=adding?"Añadido a tu colección":"Eliminado de tu colección";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);});
 window.addEventListener("hashchange",renderSectionChange);
 let localModeState={enabled:false,version:null}, localCatalogUntil=null;
 const publicBase=()=>"https://nva-play-api.pau-escobedo04.workers.dev";
+function requestTimeout(ms){
+ if(typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);
+ const controller=new AbortController();
+ setTimeout(()=>controller.abort(),ms);
+ return controller.signal;
+}
 const readPublicSnapshot=key=>{try{return JSON.parse(localStorage.getItem("nva-public:"+key)||"null")}catch{return null}};
 const savePublicSnapshot=(key,data)=>{try{localStorage.setItem("nva-public:"+key,JSON.stringify(data))}catch{}};
 const expiryTime=value=>value?Date.parse(/(?:Z|[+-]\d\d:\d\d)$/i.test(value)?value:value.replace(" ","T")+"Z"):Infinity;
-async function checkLocalMode(){try{const r=await fetch(publicBase()+"/api/local-mode",{cache:"no-store",signal:AbortSignal.timeout(8000)});if(!r.ok)return {enabled:false,version:null};return await r.json()}catch{return {enabled:false,version:null}}}
+async function checkLocalMode(){try{const r=await fetch(publicBase()+"/api/local-mode",{cache:"no-store",signal:requestTimeout(8000)});if(!r.ok)return {enabled:false,version:null};return await r.json()}catch{return {enabled:false,version:null}}}
 async function publicCatalog(){
  localModeState=await checkLocalMode();
  const cached=localModeState.enabled?readPublicSnapshot("catalog"):null;
- if(cached?.localVersion===localModeState.version&&Array.isArray(cached.titles)&&Date.now()<expiryTime(cached.validUntil)){localCatalogUntil=cached.validUntil;return cached}
- const response=await fetch(publicBase()+"/api/catalog",{cache:"no-store",signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error("API");
+ if(cached&&cached.localVersion===localModeState.version&&Array.isArray(cached.titles)&&Date.now()<expiryTime(cached.validUntil)){localCatalogUntil=cached.validUntil;return cached}
+ const response=await fetch(publicBase()+"/api/catalog",{cache:"no-store",signal:requestTimeout(15000)});if(!response.ok)throw Error("API");
  const payload=await response.json();localCatalogUntil=payload.validUntil;
  if(localModeState.enabled&&payload.localVersion===localModeState.version&&Array.isArray(payload.titles))savePublicSnapshot("catalog",payload);
  return payload;
 }
 async function fetchPublicLive(){
  const cached=localModeState.enabled?readPublicSnapshot("live"):null;
- const now=Date.now(),end=cached?.next?.at(-1)?.end||cached?.current?.end||0;
+ const now=Date.now(),end=cached?.next?.[cached.next.length-1]?.end||cached?.current?.end||0;
  if(cached?.localVersion===localModeState.version&&end>now+120000&&cached.now<=now&&now<expiryTime(localCatalogUntil))return {...cached,now};
- const r=await fetch(publicBase()+"/api/live",{cache:"no-store",signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error("Canal pendiente de configurar");
+ const r=await fetch(publicBase()+"/api/live",{cache:"no-store",signal:requestTimeout(12000)});if(!r.ok)throw Error("Canal pendiente de configurar");
  const data=await r.json();if(localModeState.enabled&&data.localVersion===localModeState.version)savePublicSnapshot("live",data);return data;
 }
 let livePreview=null,livePreviewRequest=null;
@@ -1222,7 +1228,7 @@ async function connectCatalog(renderView=true){
   const payload=await publicCatalog();if(!Array.isArray(payload.titles))throw Error("formato");
   const next=payload.titles.filter(t=>/^[a-z0-9-]+$/.test(t.id)&&["movie","series","special"].includes(t.category)).map(t=>({id:t.id,title:String(t.title),category:{movie:"Películas",series:"Series",special:"Especiales"}[t.category],description:String(t.description||""),genre:String(t.genre||""),collection:String(t.collection||""),original:!!t.original,upcoming:!!(t.upcoming||t.premiere_at),premiere_at:t.premiere_at,hide_countdown:!!t.hide_countdown,publicPlayback:!!t.public_playback,episodes:Array.isArray(t.episodes)?t.episodes.map(String):[],episodeDetails:Array.isArray(t.episodeDetails)?t.episodeDetails:[],art:t.art||{},demoArt:!!t.demoArt,coverText:t.cover_text||"",score:t.score??null,rating:t.rating,releaseYear:t.release_year,duration:t.duration,hasVideo:!!t.hasVideo,quality:t.quality||"",introDuration:t.intro_duration??null,hasTrailer:!!(t.hasTrailer||t.trailer_url)}));
   if(Array.isArray(payload.editorial)){editorialSections=payload.editorial;editorialItems=payload.editorialItems||[]}if(Array.isArray(payload.sections)){homeSections=payload.sections;homeItems=payload.items||[]}{const selected=featured[slide]?.id;catalog.splice(0,catalog.length,...next);featured=(payload.featured||[]).map(id=>catalog.find(t=>t.id===id)).filter(Boolean);if(!featured.length&&!homeSections)featured=catalog.slice(0,3);slide=Math.max(0,featured.findIndex(item=>item.id===selected));dataMode="database";if(renderView&&!sessionPending){document.body.classList.remove("catalog-loading");render();}}
-  if(status&&localModeState.enabled){status.textContent='Servidor en modo local';status.dataset.state='local'}else if(status){status.textContent='Comprobando servidor…';status.dataset.state='checking';try{const health=await fetch(("https://nva-play-api.pau-escobedo04.workers.dev")+"/api/health",{cache:"no-store",signal:AbortSignal.timeout(10000)});const h=await health.json();if(!health.ok||h.status!=="ok"||h.database!=="d1"||h.video!=="ok")throw Error("health");status.textContent="Servidor activo";status.dataset.state="online"}catch{status.textContent="Servidor no disponible";status.dataset.state="offline"}}
+  if(status&&localModeState.enabled){status.textContent='Servidor en modo local';status.dataset.state='local'}else if(status){status.textContent='Comprobando servidor…';status.dataset.state='checking';try{const health=await fetch(("https://nva-play-api.pau-escobedo04.workers.dev")+"/api/health",{cache:"no-store",signal:requestTimeout(10000)});const h=await health.json();if(!health.ok||h.status!=="ok"||h.database!=="d1"||h.video!=="ok")throw Error("health");status.textContent="Servidor activo";status.dataset.state="online"}catch{status.textContent="Servidor no disponible";status.dataset.state="offline"}}
  }catch{loadFailed();if(status){status.textContent="Servidor no disponible";status.dataset.state="offline"}}
 }
 function installIntroSkip(video,stage,start,end,page){
@@ -1311,8 +1317,8 @@ async function restorePlaySession(){
   await acceptScriptLink();await loadAccount(rememberAccount);return false;
  }
  try{
-  const {createNvaSharedSession}=await import(new URL("assets/nva-session.js?v=1",document.baseURI).href);
-  sharedNvaSession=createNvaSharedSession("play");
+  const {createNvaSharedSession}=await import(new URL("assets/nva-session.js?v=2",document.baseURI).href);
+  sharedNvaSession=createNvaSharedSession("play",requestTimeout);
  }catch{}
  const returned=await sharedNvaSession?.resume((code,verifier)=>accountRequest('/sso/redeem',{code,verifier},6500));
  if(returned?.session&&/^[a-f0-9]{64}$/.test(returned.session.token||'')){
@@ -1463,7 +1469,7 @@ async function handleNotification(event){
 }
 async function accountRequest(path='',data,timeout=20000){const requestToken=accountToken;
  const base='https://nva-play-api.pau-escobedo04.workers.dev';
- const r=await fetch(base+'/api/account'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+requestToken,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,keepalive:path==='/progress'&&!!data,cache:'no-store',signal:AbortSignal.timeout(timeout)});
+ const r=await fetch(base+'/api/account'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+requestToken,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,keepalive:path==='/progress'&&!!data,cache:'no-store',signal:requestTimeout(timeout)});
  const j=await r.json();if(!r.ok){if(r.status===401&&path!='/login'&&requestToken===accountToken){user=null;saved=[];progress=[];accountToken='';storeAccountToken('');refreshSessionView()}const error=Error(j.error||'Cuenta no disponible');error.hasAlternate=j.hasAlternate;throw error}return j;
 }
 async function loadAccount(retry=false){if(!accountToken)return;const currentToken=accountToken;try{const d=await accountRequest();if(accountToken!==currentToken)return;user=d.user;void refreshNotifications();saved=user.guest?[]:d.saved||[];progress=[];if(!user.guest){const p=await accountRequest('/progress').catch(()=>null);if(accountToken===currentToken)progress=p?.progress||[]}}catch{if(retry&&accountToken===currentToken)await loadAccount()}}
@@ -1694,7 +1700,7 @@ $("guide-scrollbar").addEventListener("pointercancel", () => { guideScrollbarDra
 
  return data=>{
  const raw=[...(data.current?[data.current]:[]),...(data.next||[])].filter(x=>x.end>x.start),programs=[];
- for(const x of raw){const ad=x.kind==='ads'||x.trailer||x.kind==='pause';if(!ad){programs.push(x);continue}const previous=programs.at(-1),start=x.breakStart??x.start,end=x.breakEnd??x.end;if(previous?.kind==='ads'&&previous.end>=start){previous.end=Math.max(previous.end,end);continue}programs.push({kind:'ads',label:'Publicidad',start,end})}
+ for(const x of raw){const ad=x.kind==='ads'||x.trailer||x.kind==='pause';if(!ad){programs.push(x);continue}const previous=programs[programs.length-1],start=x.breakStart??x.start,end=x.breakEnd??x.end;if(previous?.kind==='ads'&&previous.end>=start){previous.end=Math.max(previous.end,end);continue}programs.push({kind:'ads',label:'Publicidad',start,end})}
  guide.querySelector('.guide-empty').hidden=!!programs.length;
  const mobile=useMobileAgenda();
  guide.querySelector('.guide-scroll-shell').hidden=!programs.length||mobile;
@@ -1709,7 +1715,7 @@ $("guide-scrollbar").addEventListener("pointercancel", () => { guideScrollbarDra
  const newKey=width+'|'+programs.map(x=>[x.start,x.end,x.title,x.episode,x.label].join(':')).join('|');
  const oldScroll=viewport.scrollLeft,previousLinePosition=guideNowLineLeft-oldScroll,wasFollowing=!key||Math.abs(oldScroll-guideFollowScrollLeft)<2;
  if(key!==newKey){
- const end=Math.max(programs.at(-1).end,newStart+24*hour),pos=t=>(t-newStart)/hour*width;
+ const end=Math.max(programs[programs.length-1].end,newStart+24*hour),pos=t=>(t-newStart)/hour*width;
  timeline.style.width=pos(end)+'px';timeline.style.setProperty('--hour-width',width+'px');
  timeline.style.setProperty('--clock-hour-offset',pos(Math.ceil(newStart/300000)*300000)+'px');
  const interval=3600000;const marks=[newStart];for(let t=Math.floor(newStart/interval)*interval+interval;t<end;t+=interval)if(pos(t)>=65)marks.push(t);

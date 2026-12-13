@@ -11,7 +11,7 @@ const nonce = () => toHex(crypto.getRandomValues(new Uint8Array(32)))
 const sha256 = async (value        ) => toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))))
 const validCode = (value         )                  => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 
-export function createNvaSharedSession(app         ) {
+export function createNvaSharedSession(app, timeoutSignal = ms => AbortSignal.timeout(ms)) {
   const key = `nva-shared:${app}`
   const flowKey = `${key}:flow`
   const probeKey = `${key}:probe`
@@ -61,7 +61,7 @@ export function createNvaSharedSession(app         ) {
         if (!authenticated && localStorage.getItem(signOutKey)) return false
         const lastCheck = Number(sessionStorage.getItem(checkedKey))
         if (authenticated && !publish && Date.now() - lastCheck < 60 * 60 * 1000) return false
-        const response = await fetch(`${accountHost}/auth/nva/status`, { cache: 'no-store', signal: AbortSignal.timeout(2200) })
+        const response = await fetch(`${accountHost}/auth/nva/status`, { cache: 'no-store', signal: timeoutSignal(2200) })
         if (!response.ok || !(await response.json()).sso) return false
         const verifier = nonce()
         navigate('continue', { state: nonce(), returnTo: location.href, verifier, publish }, {

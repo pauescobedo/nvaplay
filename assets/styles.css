@@ -916,7 +916,17 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
  .guide-mobile-agenda>.secondary{width:100%;min-height:44px}
 }
 .tv-mode :where(a,button,input,select,[tabindex]):focus{
- outline:3px solid #ffbf00;outline-offset:3px;
+ outline:2px solid #ffffffcf;outline-offset:2px;
+}
+.tv-mode :is(#search-button,.watch-controls button,.watch-back,.hero-save,.hero-controls .dot):focus{
+ outline:none;background-color:#ffffff30;color:#fff;
+}
+.tv-mode .hero-controls .dot:focus{background-color:#fff;box-shadow:0 0 10px #ffffff55}
+.tv-mode body>header .account:focus{
+ outline:none;filter:brightness(1.25);box-shadow:0 0 12px #ffffff65;
+}
+.tv-mode :is(.hero-actions,.live-info-actions) .primary:focus{
+ outline:none;filter:brightness(1.18);box-shadow:0 2px 14px #000b;scale:1.04;
 }
 .tv-mode{--tv-sidebar-width:64px;--tv-sidebar-expanded:244px;--tv-header-height:78px}
 .tv-mode body{padding-inline-start:var(--tv-sidebar-width);padding-bottom:0}
@@ -966,8 +976,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
 .tv-mode .rail-edge.right svg{width:18px;height:18px;opacity:.85}
 .tv-mode .tile .art[data-tooltip]::after{right:12px}
 .tv-mode .tile .art:focus{
- outline-offset:-3px;
- box-shadow:inset 0 0 0 5px #101114;
+ outline-offset:-2px;box-shadow:none;
 }
 .tv-mode .tile:focus-within .art[data-tooltip]::after{
  opacity:1;transform:none;transition-delay:0s;
@@ -1000,7 +1009,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
 }
 .tv-mode .live-stage.live-first-load .live-transport [data-control="play"]{visibility:hidden}
 .tv-mode .live-stage[tabindex="-1"]:focus{outline:none}
-.tv-mode .program-guide-scroll:focus{outline:2px solid var(--yellow);outline-offset:-2px}
+.tv-mode .program-guide-scroll:focus{outline:2px solid #ffffffa6;outline-offset:-2px}
 .tv-mode .guide-scroll-shell:focus-within .guide-scrollbar{
  opacity:1;visibility:visible;transform:none;
 }
