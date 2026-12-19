@@ -1339,11 +1339,11 @@ async function acceptScriptLink(){
 let sharedNvaSession;
 const prepareSharedSession=probe=>accountRequest('/sso/prepare',{probe},6500);
 async function restorePlaySession(){
- if(tvLaunch||homeScreenLaunch||location.origin!=="https://beta.cntplay.es"){
+ if(tvLaunch||homeScreenLaunch){
   await acceptScriptLink();await loadAccount(rememberAccount);return false;
  }
  try{
-  const {createNvaSharedSession}=await import(new URL("assets/nva-session.js?v=2",document.baseURI).href);
+  const {createNvaSharedSession}=await import(new URL("assets/nva-session.js?v=3",document.baseURI).href);
   sharedNvaSession=createNvaSharedSession("play",requestTimeout);
  }catch{}
  const returned=await sharedNvaSession?.resume((code,verifier)=>accountRequest('/sso/redeem',{code,verifier},6500));

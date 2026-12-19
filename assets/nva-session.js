@@ -1,6 +1,6 @@
 const accountHost = 'https://nva-play-api.pau-escobedo04.workers.dev'
 const callbacks = {
-  play: ['https://beta.cntplay.es/'],
+  play: ['https://nvaplay.es/', 'https://www.nvaplay.es/', 'https://pauescobedo.github.io/nvaplay/', 'https://beta.cntplay.es/'],
   script: ['https://pauescobedo.github.io/nva-script/', 'http://127.0.0.1:4187/'],
 }
                                      
