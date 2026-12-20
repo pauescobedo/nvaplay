@@ -887,7 +887,13 @@ function openContinueDialog(trigger){
  if(heading.hasAttribute('autofocus'))heading.focus({preventScroll:true});
 }
 function promoLabel(t){return t?.id==="paranormal-prologo"?"Teaser":t?.id==="mis-amigos"?"Adelanto":"Tráiler"}
-function playerHeading(t,e,trailer=false){const name=String(t?.title||'Vídeo');if(trailer)return '<small>'+esc(name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1'))+'</small><h1>'+esc(promoLabel(t))+'</h1>';if(!e)return '<h1>'+esc(name)+'</h1>'+(t?.id==='the-navies'&&!/^(Tráiler|Teaser) ·/.test(name)?'<small class="watch-concert-date">21 de noviembre de 2026</small>':'');const series=name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1');const ep=String(e.title||'').replace(/^[✪★☆⭐🌟]+\s*/u,'');return '<small>'+esc(series)+'</small><h1>'+esc(episodeLabel(e,t))+'</h1>'}
+const concerts={
+ 'the-navies':{date:'21 de noviembre de 2026',songs:[["Shake It Off",6],["...Baby One More Time",207],["Sweet Caroline",369],["Don’t Look Back in Anger",582],["Presentaciones",825],["The Final Countdown",867],["Have You Ever Seen the Rain?",1131],["The Final Countdown — Reprise",1269],["¡Otra, otra! Sweet Caroline",1344]]},
+ naviesdad:{date:'18 de diciembre de 2026',songs:[
+  ['All I Want for Christmas is You',27],['Presentaciones',246],['Last Christmas',281],['Santa Claus is Comin\' to Town',524],['Rudolph the Red-Nosed Reindeer',616],['Have You Ever Seen the Snow?',800],['Presentaciones Invitadas',993],['Jingle Bells',1016],['Jingle Bell Rock',1114],['Feliz Navidad',1179],['All I Want for Christmas is You — Reprise',1280],['¡Otra, otra! Last Christmas',1431]
+ ]}
+};
+function playerHeading(t,e,trailer=false){const name=String(t?.title||'Vídeo');if(trailer)return '<small>'+esc(name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1'))+'</small><h1>'+esc(promoLabel(t))+'</h1>';if(!e)return '<h1>'+esc(name)+'</h1>'+(concerts[t?.id]&&!/^(Tráiler|Teaser) ·/.test(name)?'<small class="watch-concert-date">'+esc(concerts[t.id].date)+'</small>':'');const series=name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1');const ep=String(e.title||'').replace(/^[✪★☆⭐🌟]+\s*/u,'');return '<small>'+esc(series)+'</small><h1>'+esc(episodeLabel(e,t))+'</h1>'}
 function returnToPlaybackOrigin(hash,page,close){
  if(page.dataset.returning)return;
  page.dataset.returning='1';
@@ -1002,7 +1008,7 @@ function play(url,t=null,episodeId=null,options={}){
  const start=Number(episode.intro_start),end=start+introDuration;if(Number.isFinite(start)&&start>=0&&Number.isFinite(end)){
  installIntroSkip(v,stage,start,end,d);
  }}
- if(v.tagName==='VIDEO')installNvaControls(v,stage,null,!options.trailer&&t?.id==='the-navies'&&!episodeId?[["Shake It Off",6],["...Baby One More Time",207],["Sweet Caroline",369],["Don’t Look Back in Anger",582],["Presentaciones",825],["The Final Countdown",867],["Have You Ever Seen the Rain?",1131],["The Final Countdown — Reprise",1269],["¡Otra, otra! Sweet Caroline",1344]]:null);
+ if(v.tagName==='VIDEO')installNvaControls(v,stage,null,!options.trailer&&!episodeId?concerts[t?.id]?.songs:null);
  if(markEpisode){
   const button=document.createElement('button');
   button.type='button';

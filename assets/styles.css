@@ -156,7 +156,7 @@ header,header nav,header nav a,header button,header .account{font-family:Barlow,
 .my-space{padding-top:38px}.space-heading{display:flex;align-items:center;gap:18px;margin-bottom:26px}.space-heading .profile-bubble{width:60px;height:60px;flex:none;font-size:28px}.space-heading h1{font-size:clamp(27px,4vw,44px);margin:0}.space-heading p{margin:3px 0 0;color:var(--muted)}.space-content{display:grid;gap:20px}.space-content .section{padding:8px 0 0;margin:0}.space-empty{padding:22px 24px;background:#191a1e;border:1px solid #ffffff12;border-radius:10px;margin:0}.space-empty h2{font-size:22px;margin:0 0 7px}.space-empty p{margin:0;color:var(--muted)}.space-empty button{margin-top:18px}.my-space .rail{grid-auto-columns:clamp(180px,23vw,290px)}
 .live-guide-row{position:relative;overflow:hidden;border-radius:7px}.live-guide-row.current{background:#ffffff08}.live-guide-row time{font-variant-numeric:tabular-nums;min-width:105px}.live-guide-progress{position:absolute;bottom:0;left:0;right:0;height:3px;background:#ffffff16}.live-guide-progress i{display:block;height:100%;background:#2197db}
 
-/* Concert chapters: available only on the on-demand The Navies video. */
+/* Concert chapters in on-demand concert videos. */
 .watch-chapter-control{position:absolute;left:clamp(20px,3.2vw,54px);right:clamp(20px,3.2vw,54px);bottom:100%;display:flex;gap:8px;align-items:center;min-width:0;padding:0 0 4px}
 .watch-chapter-toggle,.watch-chapters button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #ffffff65;border-radius:999px;background:#181818e8;color:#fff;font:600 13px Barlow,Arial,sans-serif;min-height:34px;padding:6px 13px;white-space:nowrap}
 .watch-chapter-toggle span{font-size:17px}.watch-chapter-toggle[aria-expanded=true]{background:var(--yellow);color:#111;border-color:var(--yellow)}
@@ -815,7 +815,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
 @media (max-width:760px), (pointer:coarse){
  .watch-page .watch-stage:not(:fullscreen){aspect-ratio:auto;height:100dvh;min-height:100dvh;width:100%}
  .watch-page .watch-stage,.watch-page .watch-stage video{touch-action:manipulation}
- .watch-page .watch-stage .watch-play-pulse:not(.watch-touch-pulse){display:none}
+ .watch-page .watch-stage .watch-play-pulse{display:none}
  .watch-page .watch-stage .watch-overlay{
   inset:0 0 auto;
   padding:max(11px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 22px max(12px,env(safe-area-inset-left));
@@ -1215,3 +1215,32 @@ html[data-section-swipe="backward"]::view-transition-new(root){animation-name:nv
 .account-notifications .notification-actions .primary{font-size:15px;min-height:42px;padding:9px 16px}
 .account-notifications button.notification-bookmark.icon{width:42px;height:42px;min-width:42px;padding:0;display:grid;place-items:center}
 .account-notifications button.notification-bookmark .bookmark-icon{width:22px;height:22px}
+
+@media (max-width:760px), (pointer:coarse){
+ html:not(.tv-mode) .watch-page .watch-controls{
+  display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;
+ }
+ html:not(.tv-mode) .watch-page .watch-controls .watch-seek{
+  order:-1;flex:1 0 100%;height:38px;margin:0;
+ }
+ html:not(.tv-mode) .watch-page .watch-seek::-webkit-slider-thumb{
+  width:14px;height:14px;border-radius:50%;background:#ffbf00;box-shadow:0 1px 5px #0007;
+ }
+ html:not(.tv-mode) .watch-page .watch-seek::-moz-range-thumb{
+  width:14px;height:14px;border-radius:50%;background:#ffbf00;
+ }
+ html:not(.tv-mode) .watch-page .watch-controls button{
+  width:clamp(36px,10.8vw,46px);height:44px;touch-action:manipulation;
+ }
+ html:not(.tv-mode) .watch-page .watch-controls [data-control=volume]{margin-left:auto}
+ @media(max-width:600px){html:not(.tv-mode) .watch-page .watch-controls .watch-volume{display:none}}
+ html:not(.tv-mode) .watch-page .watch-clock{font-size:clamp(11px,3vw,14px)}
+ html:not(.tv-mode) .watch-page .watch-clock-remaining::before{content:'/ ';color:#bbb}
+ html:not(.tv-mode) .watch-page .watch-skip-feedback{display:grid;justify-items:center;gap:3px;font-size:16px}
+ html:not(.tv-mode) .watch-page .watch-skip-feedback[data-side=left] svg{transform:scaleX(-1)}
+ .watch-seek-preview{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:#000b;padding:9px 16px;border-radius:9px;color:white;font:600 19px Barlow,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .watch-scrubbing .watch-spinner{visibility:hidden}
+ html:not(.tv-mode) .watch-page .controls-asleep:not(.watch-next-open) .watch-next-toggle{pointer-events:none}
+ html:not(.tv-mode) .watch-page .watch-stage .watch-skip-intro{bottom:calc(116px + env(safe-area-inset-bottom))}
+ html:not(.tv-mode) .watch-page .watch-stage:has(.watch-next-toggle) .watch-skip-intro{bottom:calc(139px + env(safe-area-inset-bottom))}
+}
