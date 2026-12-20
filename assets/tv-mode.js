@@ -225,7 +225,7 @@
    const play=controls.find(button=>button.matches('[data-control="play"]'));
    if(play)return play;
   }
-  if(root===document.body&&page.startsWith('#/titulo/')){
+  if(root===document.body&&document.querySelector('.detail-hero')){
    const action=controls.find(control=>control.matches('.detail-hero .primary,.detail-hero [data-trailer],.episode-public-art'));
    if(action)return action;
   }
