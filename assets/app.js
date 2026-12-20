@@ -695,7 +695,17 @@ function mySpace(){
 }
 function followingTitles(t){if(!t)return [];const category={Películas:'movie',Series:'series',Especiales:'special'}[t.category];const sec=editorialSections?.find(s=>s.category===category&&editorialItems?.some(i=>i.section_id===s.id&&i.title_id===t.id));let group=sec?editorialItems.filter(i=>i.section_id===sec.id).map(i=>catalog.find(x=>x.id===i.title_id&&x.category===t.category)).filter(Boolean):t.collection?catalog.filter(x=>x.category===t.category&&x.collection===t.collection):[];const i=group.findIndex(x=>x.id===t.id);return i<0?[]:group.slice(i+1)}
 function followingLabel(t,count,episodes=false){t=t||{};const singular=episodes?(t.id==='summer-sound-4'?'actuación':t.category==='Especiales'?'parte':'episodio'):(t.category==='Series'?'temporada':t.category==='Películas'?'película':'especial');const plural=({actuación:'actuaciones',especial:'especiales'})[singular]||singular+'s';return (count===1?'Siguiente '+singular:'Siguientes '+plural)}
-function relatedFollowing(t){const list=followingTitles(t);return list.length?row(followingLabel(t,list.length),list):''}
+function naviesConcerts(t){
+ if(t?.category!=='Especiales')return null;
+ const group=categoryGroups('Especiales').find(g=>g.name.trim().toLowerCase()==='the navies'&&g.titles.some(item=>item.id===t.id));
+ if(group)return group.titles;
+ if(!Object.prototype.hasOwnProperty.call(concerts,t.id))return null;
+ return catalog.filter(item=>item.category==='Especiales'&&Object.prototype.hasOwnProperty.call(concerts,item.id));
+}
+function relatedFollowing(t){
+ const shows=naviesConcerts(t);
+ if(shows)return row('Ver más conciertos',shows);
+ const list=followingTitles(t);return list.length?row(followingLabel(t,list.length),list):''}
 function categoryGroups(category){
  const titles=catalog.filter(t=>t.category===category);
  if(!editorialSections){
@@ -905,7 +915,7 @@ function promoLabel(t){return t?.id==="paranormal-prologo"?"Teaser":t?.id==="mis
 const concerts={
  'the-navies':{date:'21 de noviembre de 2026',songs:[["Shake It Off",6],["...Baby One More Time",207],["Sweet Caroline",369],["Don’t Look Back in Anger",582],["Presentaciones",825],["The Final Countdown",867],["Have You Ever Seen the Rain?",1131],["The Final Countdown — Reprise",1269],["¡Otra, otra! Sweet Caroline",1344]]},
  naviesdad:{date:'18 de diciembre de 2026',songs:[
-  ['All I Want for Christmas is You',27],['Presentaciones',246],['Last Christmas',281],['Santa Claus is Comin\' to Town',524],['Rudolph the Red-Nosed Reindeer',616],['Have You Ever Seen the Snow?',800],['Presentaciones Invitadas',993],['Jingle Bells',1016],['Jingle Bell Rock',1114],['Feliz Navidad',1179],['All I Want for Christmas is You — Reprise',1280],['¡Otra, otra! Last Christmas',1431]
+  ['All I Want for Christmas is You',27],['Presentaciones',246],['Last Christmas',281],['Santa Claus is Comin\' to Town',524],['Rudolph the Red-Nosed Reindeer',615],['Have You Ever Seen the Snow?',800],['Presentación Invitadas',993],['Jingle Bells',1016],['Jingle Bell Rock',1114],['Feliz Navidad',1179],['All I Want for Christmas is You — Reprise',1280],['¡Otra, otra! Last Christmas',1431]
  ]}
 };
 function playerHeading(t,e,trailer=false){const name=String(t?.title||'Vídeo');if(trailer)return '<small>'+esc(name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1'))+'</small><h1>'+esc(promoLabel(t))+'</h1>';if(!e)return '<h1>'+esc(name)+'</h1>'+(concerts[t?.id]&&!/^(Tráiler|Teaser) ·/.test(name)?'<small class="watch-concert-date">'+esc(concerts[t.id].date)+'</small>':'');const series=name.replace(/\s*[:|–-]?\s*Temporada\s+(\d+)$/i,' | Temporada $1');const ep=String(e.title||'').replace(/^[✪★☆⭐🌟]+\s*/u,'');return '<small>'+esc(series)+'</small><h1>'+esc(episodeLabel(e,t))+'</h1>'}
@@ -1015,7 +1025,9 @@ function play(url,t=null,episodeId=null,options={}){
  const trailerNext=t&&canPlay(t)?(t.hasVideo?{t}:trailerEpisode?{t,e:trailerEpisode}:null):null;
  const continuingAfterTrailer=options.trailer&&(resumeFor(t)||trailerIndex>=0);
  const nextItems=options.trailer?(trailerNext?[trailerNext]:[]):t?.id==='summer-sound-4'&&!episode?[]:remaining.length?remaining:followingItems;
- addRail(options.trailer?(continuingAfterTrailer?'Seguir viendo':'Ver producción'):followingLabel(t,nextItems.length,remaining.length>0),nextItems);
+ const shows=!options.trailer&&!remaining.length&&naviesConcerts(t);
+ if(shows)addRail('Ver más conciertos',shows.map(t=>({t})).filter(playable));
+ else addRail(options.trailer?(continuingAfterTrailer?'Seguir viendo':'Ver producción'):followingLabel(t,nextItems.length,remaining.length>0),nextItems);
 
  const next=nextItems[0];if(v.tagName==='VIDEO'&&next&&canPlay(next.t)&&(next.e?next.e.hasVideo:next.t.hasVideo)){const panel=document.createElement('aside');panel.className='watch-upnext';panel.innerHTML='<button type="button" class="watch-next-art" aria-label="Ver siguiente"><img src="'+esc(next.e?.backdrop||artPath(next.t))+'" alt=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg></button><div><small>'+(options.trailer?(continuingAfterTrailer?'Seguir viendo':'Ver ahora'):'A continuación')+'</small><h2>'+esc(next.e?episodeLabel(next.e,next.t):next.t.title)+'</h2><p>'+esc(next.e?.description||next.t.description||'')+'</p></div>';panel.querySelector('button').onclick=async()=>{closePage();requestPlayback(next.t,next.e?.id,false,false,options.returnHash)};stage.append(panel);const update=()=>panel.classList.toggle('visible',Number.isFinite(v.duration)&&v.duration>0&&v.duration-v.currentTime<=8);v.addEventListener('timeupdate',update);v.addEventListener('ended',update);}
  const introDuration=Number(episode?.intro_duration??t?.introDuration??0);
