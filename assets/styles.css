@@ -1244,3 +1244,11 @@ html[data-section-swipe="backward"]::view-transition-new(root){animation-name:nv
  html:not(.tv-mode) .watch-page .watch-stage .watch-skip-intro{bottom:calc(116px + env(safe-area-inset-bottom))}
  html:not(.tv-mode) .watch-page .watch-stage:has(.watch-next-toggle) .watch-skip-intro{bottom:calc(139px + env(safe-area-inset-bottom))}
 }
+
+@media (display-mode: standalone) and (pointer: fine) {
+ html:not(.tv-mode) body > header {
+  background: #121316;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+ }
+}
