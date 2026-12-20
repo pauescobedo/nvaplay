@@ -1,6 +1,6 @@
 "use strict";
 const catalog=[{"id":"la-tumba-del-faraon","title":"La Tumba del Faraón","category":"Películas","collection":"La Tumba del Faraón","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":0},{"id":"la-tumba-del-faraon-ii","title":"La Tumba del Faraón II","category":"Películas","collection":"La Tumba del Faraón","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":1},{"id":"la-tumba-del-faraon-iii","title":"La Tumba del Faraón III","category":"Películas","collection":"La Tumba del Faraón","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":2},{"id":"la-tumba-del-faraon-iv","title":"La Tumba del Faraón IV","category":"Películas","collection":"La Tumba del Faraón","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":3},{"id":"la-tumba-del-faraon-v","title":"La Tumba del Faraón V","category":"Películas","collection":"La Tumba del Faraón","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":true,"demoArt":false,"position":4},{"id":"amatista","title":"Amatista","category":"Películas","collection":"Amatista","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":5},{"id":"amatista-2","title":"Amatista 2","category":"Películas","collection":"Amatista","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":6},{"id":"fort-brimstone","title":"Fort Brimstone","category":"Películas","collection":"Fort Brimstone","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":7},{"id":"el-origen-de-fort-brimstone","title":"El origen de Fort Brimstone","category":"Películas","collection":"Fort Brimstone","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":8},{"id":"la-caida-de-fort-brimstone","title":"La caída de Fort Brimstone","category":"Películas","collection":"Fort Brimstone","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":9},{"id":"poker-de-ases","title":"Póker de ases","category":"Películas","collection":"Historias de Halloween","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":10},{"id":"el-hotel","title":"El hotel","category":"Películas","collection":"Historias de Halloween","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":11},{"id":"problemas-en-casa","title":"Problemas en casa","category":"Películas","collection":"Clásicos Navideños","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":12},{"id":"caos-en-strawberry-temporada-1","title":"Caos en Strawberry · Temporada 1","category":"Series","collection":"Caos en Strawberry","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":13},{"id":"caos-en-strawberry-temporada-2","title":"Caos en Strawberry · Temporada 2","category":"Series","collection":"Caos en Strawberry","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":true,"demoArt":false,"position":14},{"id":"paranormal-prologo","title":"Paranormal · Prólogo","category":"Series","collection":"Paranormal","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":15},{"id":"paranormal-volumen-1","title":"Paranormal · Volumen 1","category":"Series","collection":"Paranormal","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":16},{"id":"paranormal-volumen-2","title":"Paranormal · Volumen 2","category":"Series","collection":"Paranormal","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":true,"demoArt":false,"position":17},{"id":"three-of-a-kind","title":"Three of a Kind","category":"Series","collection":"Three of a Kind","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":18},{"id":"three-of-a-kind-2","title":"Three of a Kind 2","category":"Series","collection":"Three of a Kind","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":19},{"id":"luigi-of-a-kind","title":"Luigi of a Kind","category":"Series","collection":"Three of a Kind","description":"Sueños inquietantes, objetos que aparecen y desaparecen y un misterio que parece ir más allá de lo racional.","genre":"Comedia, Sitcom","original":true,"upcoming":false,"demoArt":false,"position":20},{"id":"mis-amigos","title":"Mis amigos","category":"Series","collection":"Mis amigos","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":21},{"id":"breaking-the-law","title":"Breaking the Law","category":"Series","collection":"Breaking the Law","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":22},{"id":"summer-sound-1","title":"Summer Sound 1","category":"Especiales","collection":"Summer Sound","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":23},{"id":"summer-sound-2","title":"Summer Sound 2","category":"Especiales","collection":"Summer Sound","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":24},{"id":"summer-sound-3","title":"Summer Sound 3","category":"Especiales","collection":"Summer Sound","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":25},{"id":"summer-sound-4","title":"Summer Sound 4","category":"Especiales","collection":"Summer Sound","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":26},{"id":"nuestro-primer-ano","title":"Nuestro primer año","category":"Especiales","collection":"Nuestro primer año","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":27},{"id":"destino-francia","title":"Destino Francia","category":"Especiales","collection":"Nuestro primer año","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":28},{"id":"thank-you-goodnight","title":"Thank You, Goodnight","category":"Especiales","collection":"Thank You, Goodnight","description":"Ficha del catálogo de CNT Play. Información audiovisual pendiente de incorporar.","genre":"","original":false,"upcoming":false,"demoArt":false,"position":29}];
-const config={betaGate:true,liveTV:true,featured:"three-of-a-kind"};let slide=0, rotation=null, toastTimer=null;const monthlyIds=["luigi-of-a-kind","caos-en-strawberry-temporada-2","paranormal-volumen-2"];const editorial={"Películas":["amatista-2","la-tumba-del-faraon-ii","fort-brimstone"],"Series":["paranormal-volumen-1","mis-amigos","three-of-a-kind-2"],"Especiales":["summer-sound-4","summer-sound-1","nuestro-primer-ano"]};let featured=monthlyIds.map(id=>catalog.find(t=>t.id===id)).filter(Boolean);let editorialSections=null,editorialItems=[];let homeSections=null,homeItems=[];let dataMode="loading";
+const config={liveTV:true,featured:"three-of-a-kind"};let slide=0, rotation=null, toastTimer=null;const monthlyIds=["luigi-of-a-kind","caos-en-strawberry-temporada-2","paranormal-volumen-2"];const editorial={"Películas":["amatista-2","la-tumba-del-faraon-ii","fort-brimstone"],"Series":["paranormal-volumen-1","mis-amigos","three-of-a-kind-2"],"Especiales":["summer-sound-4","summer-sound-1","nuestro-primer-ano"]};let featured=monthlyIds.map(id=>catalog.find(t=>t.id===id)).filter(Boolean);let editorialSections=null,editorialItems=[];let homeSections=null,homeItems=[];let dataMode="loading";
 const paths={"Inicio":"/","Películas":"/peliculas","Series":"/series","Especiales":"/especiales",...(config.liveTV?{"NVA Live":"/live"}:{}),"Mi Espacio":"/mi-espacio"};
 const app=document.querySelector("#app");
 const mobileNavigation=matchMedia('(max-width:760px), (max-width:980px) and (pointer:coarse)');
@@ -48,7 +48,14 @@ let scriptLinkError='';
 let saved=[],progress=[];let user=null,accountToken=scriptLink?'':restoreAccountToken(),sessionPending=!!(accountToken||scriptLink);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const route=()=>location.hash.slice(1)||"/";
+function loginDestination(){
+ const [path,query]=location.hash.slice(1).split('?');
+ if(path.startsWith('/ver/')&&path.length>5)return '/titulo/'+path.slice(5);
+ if(!path.startsWith('/')||!query)return null;
+ const params=new URLSearchParams(query);
+ return params.get('login')==='1'||query==='=login1'?path:null;
+}
+const route=()=>loginDestination()||location.hash.slice(1)||"/";
 const symbols={
 home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
 movie:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 5l4 5m4-5 4 5"/>',
@@ -716,6 +723,19 @@ function categoryGroups(category){
  return groups;
 }
 function render(){if(sessionPending){drawNav();return}episodeDescriptionResize.disconnect();if(liveCleanup){liveCleanup();liveCleanup=null}clearInterval(rotation);if(dataMode!=="database"){drawNav();return}updateAvatar();
+ const destination=loginDestination();
+ if(destination){
+  const title=destination.startsWith('/titulo/')&&catalog.find(t=>t.id===destination.split('/')[2]);
+  const section=Object.keys(paths).find(name=>paths[name]===destination);
+  trackProductionOrigin('#'+destination);
+  if(!user&&(title||section||destination==='/buscar')){
+   app.replaceChildren();
+   showLoginGate(title,section||'Buscar');
+   return;
+  }
+  history.replaceState(history.state,'','#'+destination);
+ }
+ hideLoginGate();
  const r=route(),current=Object.keys(paths).find(k=>paths[k]===r);
  drawNav();
  if((r==='/mi-espacio'||r==='/live')&&!canUsePersonalAreas()){location.replace('#/');return}
@@ -909,7 +929,7 @@ function returnToPlaybackOrigin(hash,page,close){
 }
 async function requestPlayback(t,episodeId=null,alternate=false,trailer=false,returnHash=null){
  if(!t)return;
- if(config.betaGate&&!user){openAccount();return}
+ if(document.getElementById('beta-gate'))return;
  if(returnHash===null){
   const detail=history.state?.nvaDetailRoute;
   const openedFromHome=detail?.detail===location.hash&&detail.from==='#/';
@@ -1310,25 +1330,41 @@ function installIntroSkip(video,stage,start,end,page){
  button.onclick=()=>{if(!button.hidden){video.currentTime=Math.min(end,video.duration);hide()}};
  page.addEventListener('watch-close',hide,{once:true});
 }
-function syncBetaGate(){
- const locked=config.betaGate&&!sessionPending&&!user;
- const existing=document.querySelector('#beta-gate');
- if(locked&&!existing){
-  const gate=document.createElement('section');
-  gate.id='beta-gate';
-  gate.setAttribute('aria-labelledby','beta-title');
-  gate.innerHTML='<div class="beta-card"><img src="assets/images/branding/brand.png" alt="NVA Play"><h1 id="beta-title">NVA Play está en fase beta</h1><p>Por ahora, solo puedes acceder con una cuenta NVA.</p><button class="primary" type="button">Iniciar sesión</button></div>';
-  gate.querySelector('button').onclick=openAccount;
-  document.body.append(gate);
- }else if(!locked&&existing)existing.remove();
+function setGateLocked(locked){
  document.body.classList.toggle('beta-locked',locked);
  for(const element of document.querySelectorAll('body > header, body > main, body > footer, body > .tv-sidebar, body > .mobile-bottom-nav'))element.inert=locked;
+}
+function showLoginGate(title,section){
+ let gate=document.getElementById('beta-gate');
+ if(!gate){
+  gate=document.createElement('section');
+  gate.id='beta-gate';
+  gate.setAttribute('aria-labelledby','beta-title');
+  gate.innerHTML='<div class="beta-card"><img src="assets/images/branding/brand.png" alt="NVA Play"><h1 id="beta-title"></h1><p></p><button class="primary" type="button">Iniciar sesión</button></div>';
+  gate.querySelector('button').onclick=()=>{
+   openAccount();
+   document.querySelector('#account-modal').dataset.loginLink='1';
+  };
+  document.body.append(gate);
+ }
+ gate.querySelector('h1').textContent=title?title.title:section;
+ const action=title?.id==='naviesdad'?'ver el concierto de la Naviesdad':title?'ver '+title.title:'acceder a '+section;
+ gate.querySelector('p').textContent='Para '+action+', inicia sesión con tu cuenta NVA.';
+ setGateLocked(true);
+ if(tvLaunch)gate.querySelector('button').focus({preventScroll:true});
+}
+function hideLoginGate(){
+ const gate=document.getElementById('beta-gate');
+ if(!gate)return;
+ gate.remove();
+ setGateLocked(false);
+ closeAccountModal(document.querySelector('#account-modal[data-login-link]'));
 }
 function refreshSessionView(){
  updateAvatar();
  drawNav();
  if(user&&!user.guest&&config.liveTV)void publicLive().catch(()=>{});
- if(route()!=='/'||!app.querySelector('.home-content')){
+ if(loginDestination()||route()!=='/'||!app.querySelector('.home-content')){
   if(dataMode==='database')render();
   return;
  }
@@ -1521,7 +1557,7 @@ function profileAvatarStyle(profile) {
  const color=avatarColor(profile.color);
  return profile.guest?'background:#fff;color:'+color:'background:'+color;
 }
-function updateAvatar(){syncBetaGate();const a=document.querySelector('.account');document.body.classList.toggle('account-visitor',!!user?.guest);a.classList.toggle('session-pending',sessionPending);a.classList.toggle('admin-avatar',!sessionPending&&user?.role==='admin');a.removeAttribute('data-notification');if(sessionPending){a.textContent='';a.setAttribute('aria-label','Comprobando sesión');a.setAttribute('aria-busy','true');return}a.removeAttribute('aria-busy');if(user)a.textContent=user.initial||user.display_name[0].toUpperCase();else a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>';a.classList.toggle('guest',!user);a.style.background=user?.guest?'#fff':avatarColor(user?.color)||'';a.style.color=user?.guest?avatarColor(user.color):'';a.setAttribute('aria-label',user?'Cuenta de '+user.display_name:'Iniciar sesión');updateNotificationIndicators()}
+function updateAvatar(){const a=document.querySelector('.account');document.body.classList.toggle('account-visitor',!!user?.guest);a.classList.toggle('session-pending',sessionPending);a.classList.toggle('admin-avatar',!sessionPending&&user?.role==='admin');a.removeAttribute('data-notification');if(sessionPending){a.textContent='';a.setAttribute('aria-label','Comprobando sesión');a.setAttribute('aria-busy','true');return}a.removeAttribute('aria-busy');if(user)a.textContent=user.initial||user.display_name[0].toUpperCase();else a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>';a.classList.toggle('guest',!user);a.style.background=user?.guest?'#fff':avatarColor(user?.color)||'';a.style.color=user?.guest?avatarColor(user.color):'';a.setAttribute('aria-label',user?'Cuenta de '+user.display_name:'Iniciar sesión');updateNotificationIndicators()}
 function openAccount(editRequested=false){let modal=document.querySelector("#account-modal");if(!modal){modal=document.createElement("dialog");modal.id="account-modal";modal.innerHTML='<button class="account-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="account-modal-body"></div>';document.body.append(modal);modal.querySelector(".account-close").onclick=e=>{e.stopPropagation();closeAccountModal(modal)};modal.onclose=()=>modal.remove();modal.addEventListener("click",e=>{if(e.target===modal)closeAccountModal(modal)});modal.addEventListener("cancel",e=>{e.preventDefault();closeAccountModal(modal)});}if(editRequested===true)modal.dataset.editRequested="1";renderAccount();if(!modal.open){
  if(!user&&mobileNavigation.matches&&!tvLaunch){
   const heading=modal.querySelector('.account-page>h1');
@@ -1543,7 +1579,7 @@ function renderAccount(view="profile"){
 }
 function drawAccount(view="profile"){const target=document.querySelector(".account-modal-body");if(!target)return;
  if(!user&&view==='recovery'){target.innerHTML='<section class="page account-page account-recovery-view"><button class="account-back" type="button"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg> Volver</button><h1>¿Has olvidado tu contraseña?</h1><p>Contacta con la administración de NVA Play para restablecer tu contraseña.</p></section>';target.querySelector('.account-back').onclick=()=>renderAccount('login');return}
- if(!user){target.innerHTML='<section class="page account-page"><h1>Inicia sesión con tu cuenta NVA</h1><form class="account-card" id="login-account"><label>Usuario<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-forgot">¿Has olvidado tu contraseña?</button><p role="status"></p></form></section>';enhanceAccount(target);const f=document.querySelector('#login-account');if(scriptLinkError){f.querySelector('[role=status]').textContent=scriptLinkError;scriptLinkError=''}f.querySelector('.account-forgot').onclick=()=>renderAccount('recovery');f.onsubmit=async e=>{e.preventDefault();await submitAccount(f,async d=>{const result=await accountRequest('/login',d);accountToken=result.token;storeAccountToken(accountToken);user=result.user;saved=[];progress=[];await loadAccount();refreshSessionView();if(user&&!user.guest)void sharedNvaSession?.share(prepareSharedSession,true);const modal=target.closest('dialog');if(config.betaGate&&modal?.dataset.editRequested!=='1')closeAccountModal(modal);else renderAccount()})};return}
+ if(!user){target.innerHTML='<section class="page account-page"><h1>Inicia sesión con tu cuenta NVA</h1><form class="account-card" id="login-account"><label>Usuario<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-forgot">¿Has olvidado tu contraseña?</button><p role="status"></p></form></section>';enhanceAccount(target);const f=document.querySelector('#login-account');if(scriptLinkError){f.querySelector('[role=status]').textContent=scriptLinkError;scriptLinkError=''}f.querySelector('.account-forgot').onclick=()=>renderAccount('recovery');f.onsubmit=async e=>{e.preventDefault();await submitAccount(f,async d=>{const result=await accountRequest('/login',d);accountToken=result.token;storeAccountToken(accountToken);user=result.user;saved=[];progress=[];await loadAccount();refreshSessionView();if(user&&!user.guest)void sharedNvaSession?.share(prepareSharedSession,true);const modal=target.closest('dialog');if(modal?.dataset.loginLink)closeAccountModal(modal);else renderAccount()})};return}
  const backIcon='<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',logoutIcon='<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m10-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>',lockIcon='<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
  if(view==='notifications'){
   target.innerHTML='<section class="page account-page account-notifications"><button type="button" class="account-back">'+backIcon+' Volver</button><h1>Notificaciones</h1><p role="status"></p><ul></ul></section>';
@@ -1568,7 +1604,7 @@ function drawAccount(view="profile"){const target=document.querySelector(".accou
   }else card.outerHTML='<p class="managed-account-note">Cuenta administrada. Los ajustes de esta cuenta se cambian desde NVA Play Studio.</p>';
   target.querySelector('#account-password').remove();
  }
- const p=target.querySelector('#profile-form');if(p){p.oninput=()=>{target.querySelector('.profile-bubble').style.background=p.elements.color.value};p.onsubmit=e=>{e.preventDefault();submitAccount(p,async d=>{await accountRequest('/profile',{...d,display_name:user.display_name,initial:user.initial||''});await loadAccount();render();renderAccount()})};target.querySelector('#account-password').onclick=()=>renderAccount('password');}target.querySelector('#account-logout').onclick=async()=>{sharedNvaSession?.signedOut();const revocation=accountRequest('/logout',{});storeAccountToken('');accountToken='';user=null;saved=[];progress=[];refreshSessionView();if(config.betaGate)closeAccountModal(target.closest('dialog'));else renderAccount();try{await revocation}catch{const status=document.querySelector('#login-account [role=status]');if(status&&!accountToken)status.textContent='Sesión cerrada en este dispositivo; no se pudo confirmar el cierre en el servidor.'}};
+ const p=target.querySelector('#profile-form');if(p){p.oninput=()=>{target.querySelector('.profile-bubble').style.background=p.elements.color.value};p.onsubmit=e=>{e.preventDefault();submitAccount(p,async d=>{await accountRequest('/profile',{...d,display_name:user.display_name,initial:user.initial||''});await loadAccount();render();renderAccount()})};target.querySelector('#account-password').onclick=()=>renderAccount('password');}target.querySelector('#account-logout').onclick=async()=>{sharedNvaSession?.signedOut();const revocation=accountRequest('/logout',{});storeAccountToken('');accountToken='';user=null;saved=[];progress=[];refreshSessionView();renderAccount();try{await revocation}catch{const status=document.querySelector('#login-account [role=status]');if(status&&!accountToken)status.textContent='Sesión cerrada en este dispositivo; no se pudo confirmar el cierre en el servidor.'}};
 
 }
 function visitorAccessMarkup(profile){
