@@ -1,4 +1,4 @@
-const accountHost = 'https://nva-play-api.pau-escobedo04.workers.dev'
+const accountHost = 'https://accounts.nvaplay.es'
 const callbacks = {
   play: ['https://nvaplay.es/', 'https://www.nvaplay.es/', 'https://pauescobedo.github.io/nvaplay/', 'https://beta.cntplay.es/'],
   script: ['https://pauescobedo.github.io/nva-script/', 'http://127.0.0.1:4187/'],
@@ -13,10 +13,10 @@ const validCode = (value         )                  => typeof value === 'string'
 
 export function createNvaSharedSession(app, timeoutSignal = ms => AbortSignal.timeout(ms)) {
   const key = `nva-shared:${app}`
-  const flowKey = `${key}:flow`
-  const probeKey = `${key}:probe`
+  const flowKey = `${key}:accounts:flow`
+  const probeKey = `${key}:accounts:probe`
   const signOutKey = `${key}:signed-out`
-  const checkedKey = `${key}:checked`
+  const checkedKey = `${key}:accounts:checked`
   const callback = window.location.origin + window.location.pathname
   const allowed = callbacks[app].includes(callback)
 

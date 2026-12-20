@@ -1210,7 +1210,19 @@ function scrollCatalogRail(rail,direction){
 app.addEventListener("click",async e=>{const control=e.target.closest("button");if(control?.dataset.clearActivity){await clearPersonalActivity(control);return}if(control?.hasAttribute("data-hero-login")){openAccount();return}if(control?.dataset.progressGroup){openContinueDialog(control);return}if(control?.dataset.resume){const t=catalog.find(x=>x.id===control.dataset.resume),episode=control.dataset.resumeEpisode;control.closest('.continue-dialog')?.close();requestPlayback(t,episode||null);return}if(control?.dataset.hideProgress){await updateProgressEntry(control);return}if(control?.hasAttribute("data-episode-unavailable")){const toast=document.querySelector("#toast");toast.textContent="Este episodio aún no tiene un vídeo disponible.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.dataset.episode){requestPlayback(catalog.find(t=>t.id===control.dataset.title),control.dataset.episode);return}if(control?.dataset.trailer){const t=catalog.find(x=>x.id===control.dataset.trailer);if(t){if(canTrailer(t))requestPlayback(t,null,false,true);else if(!user)openAccount()}return}if(control?.dataset.watch){const t=catalog.find(x=>x.id===control.dataset.watch);if(!t||!canPlay(t))return;if(t.hasVideo){requestPlayback(t);return}if(t?.episodes?.length){const es=orderedEpisodes(t).filter(e=>e.hasVideo),p=readEpisodeProgress(t),i=es.findIndex(e=>e.id===p.episode),ep=i<0?es[0]:p.finished?(es[i+1]||es[0]):es[i];if(ep){requestPlayback(t,ep.id)}else document.querySelector("#episodes-public")?.scrollIntoView({behavior:"smooth"});return}const toast=document.querySelector("#toast");toast.textContent=t?.upcoming?"Este contenido estará disponible próximamente.":"Todavía no hay una fuente de vídeo configurada.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.hasAttribute('data-carousel-playback')){toggleCarouselPlayback(control);return}if(control?.dataset.slide!==undefined){showFeatured(Number(control.dataset.slide));return}if(control?.dataset.scroll){scrollCatalogRail(control.closest(".section")?.querySelector(".rail"),Number(control.dataset.scroll));return}const b=e.target.closest("[data-save]");if(!b||user?.guest)return;const id=b.dataset.save,adding=!saved.includes(id);if(!user){openAccount();return}try{await setListMembership(id,adding)}catch(e){alert(e.message);return}const toast=document.querySelector("#toast");toast.textContent=adding?"Añadido a tu colección":"Eliminado de tu colección";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);});
 window.addEventListener("hashchange",renderSectionChange);
 let localModeState={enabled:false,version:null}, localCatalogUntil=null;
-const publicBase=()=>"https://nva-play-api.pau-escobedo04.workers.dev";
+
+let apiOrigin='https://api.nvaplay.es';
+const legacyApiOrigin='https://nva-play-api.pau-escobedo04.workers.dev';
+async function fetchApi(path,options){
+ const origin=apiOrigin;
+ try{return await fetch(origin+path,options)}
+ catch(error){
+  if(origin===legacyApiOrigin||options.method==='POST'||options.signal?.aborted)throw error;
+  const response=await fetch(legacyApiOrigin+path,options);
+  apiOrigin=legacyApiOrigin;
+  return response;
+ }
+}
 function requestTimeout(ms){
  if(typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);
  const controller=new AbortController();
@@ -1220,12 +1232,12 @@ function requestTimeout(ms){
 const readPublicSnapshot=key=>{try{return JSON.parse(localStorage.getItem("nva-public:"+key)||"null")}catch{return null}};
 const savePublicSnapshot=(key,data)=>{try{localStorage.setItem("nva-public:"+key,JSON.stringify(data))}catch{}};
 const expiryTime=value=>value?Date.parse(/(?:Z|[+-]\d\d:\d\d)$/i.test(value)?value:value.replace(" ","T")+"Z"):Infinity;
-async function checkLocalMode(){try{const r=await fetch(publicBase()+"/api/local-mode",{cache:"no-store",signal:requestTimeout(8000)});if(!r.ok)return {enabled:false,version:null};return await r.json()}catch{return {enabled:false,version:null}}}
+async function checkLocalMode(){try{const r=await fetchApi("/api/local-mode",{cache:"no-store",signal:requestTimeout(8000)});if(!r.ok)return {enabled:false,version:null};return await r.json()}catch{return {enabled:false,version:null}}}
 async function publicCatalog(){
  localModeState=await checkLocalMode();
  const cached=localModeState.enabled?readPublicSnapshot("catalog"):null;
  if(cached&&cached.localVersion===localModeState.version&&Array.isArray(cached.titles)&&Date.now()<expiryTime(cached.validUntil)){localCatalogUntil=cached.validUntil;return cached}
- const response=await fetch(publicBase()+"/api/catalog",{cache:"no-store",signal:requestTimeout(15000)});if(!response.ok)throw Error("API");
+ const response=await fetchApi("/api/catalog",{cache:"no-store",signal:requestTimeout(15000)});if(!response.ok)throw Error("API");
  const payload=await response.json();localCatalogUntil=payload.validUntil;
  if(localModeState.enabled&&payload.localVersion===localModeState.version&&Array.isArray(payload.titles))savePublicSnapshot("catalog",payload);
  return payload;
@@ -1234,7 +1246,7 @@ async function fetchPublicLive(){
  const cached=localModeState.enabled?readPublicSnapshot("live"):null;
  const now=Date.now(),end=cached?.next?.[cached.next.length-1]?.end||cached?.current?.end||0;
  if(cached?.localVersion===localModeState.version&&end>now+120000&&cached.now<=now&&now<expiryTime(localCatalogUntil))return {...cached,now};
- const r=await fetch(publicBase()+"/api/live",{cache:"no-store",signal:requestTimeout(12000)});if(!r.ok)throw Error("Canal pendiente de configurar");
+ const r=await fetchApi("/api/live",{cache:"no-store",signal:requestTimeout(12000)});if(!r.ok)throw Error("Canal pendiente de configurar");
  const data=await r.json();if(localModeState.enabled&&data.localVersion===localModeState.version)savePublicSnapshot("live",data);return data;
 }
 let livePreview=null,livePreviewRequest=null;
@@ -1260,7 +1272,7 @@ async function connectCatalog(renderView=true){
   const payload=await publicCatalog();if(!Array.isArray(payload.titles))throw Error("formato");
   const next=payload.titles.filter(t=>/^[a-z0-9-]+$/.test(t.id)&&["movie","series","special"].includes(t.category)).map(t=>({id:t.id,title:String(t.title),category:{movie:"Películas",series:"Series",special:"Especiales"}[t.category],description:String(t.description||""),genre:String(t.genre||""),collection:String(t.collection||""),original:!!t.original,upcoming:!!(t.upcoming||t.premiere_at),premiere_at:t.premiere_at,hide_countdown:!!t.hide_countdown,publicPlayback:!!t.public_playback,episodes:Array.isArray(t.episodes)?t.episodes.map(String):[],episodeDetails:Array.isArray(t.episodeDetails)?t.episodeDetails:[],art:t.art||{},demoArt:!!t.demoArt,coverText:t.cover_text||"",score:t.score??null,rating:t.rating,releaseYear:t.release_year,duration:t.duration,hasVideo:!!t.hasVideo,quality:t.quality||"",introDuration:t.intro_duration??null,hasTrailer:!!(t.hasTrailer||t.trailer_url)}));
   if(Array.isArray(payload.editorial)){editorialSections=payload.editorial;editorialItems=payload.editorialItems||[]}if(Array.isArray(payload.sections)){homeSections=payload.sections;homeItems=payload.items||[]}{const selected=featured[slide]?.id;catalog.splice(0,catalog.length,...next);featured=(payload.featured||[]).map(id=>catalog.find(t=>t.id===id)).filter(Boolean);if(!featured.length&&!homeSections)featured=catalog.slice(0,3);slide=Math.max(0,featured.findIndex(item=>item.id===selected));dataMode="database";if(renderView&&!sessionPending){document.body.classList.remove("catalog-loading");render();}}
-  if(status&&localModeState.enabled){status.textContent='Servidor en modo local';status.dataset.state='local'}else if(status){status.textContent='Comprobando servidor…';status.dataset.state='checking';try{const health=await fetch(("https://nva-play-api.pau-escobedo04.workers.dev")+"/api/health",{cache:"no-store",signal:requestTimeout(10000)});const h=await health.json();if(!health.ok||h.status!=="ok"||h.database!=="d1"||h.video!=="ok")throw Error("health");status.textContent="Servidor activo";status.dataset.state="online"}catch{status.textContent="Servidor no disponible";status.dataset.state="offline"}}
+  if(status&&localModeState.enabled){status.textContent='Servidor en modo local';status.dataset.state='local'}else if(status){status.textContent='Comprobando servidor…';status.dataset.state='checking';try{const health=await fetchApi("/api/health",{cache:"no-store",signal:requestTimeout(10000)});const h=await health.json();if(!health.ok||h.status!=="ok"||h.database!=="d1"||h.video!=="ok")throw Error("health");status.textContent="Servidor activo";status.dataset.state="online"}catch{status.textContent="Servidor no disponible";status.dataset.state="offline"}}
  }catch{loadFailed();if(status){status.textContent="Servidor no disponible";status.dataset.state="offline"}}
 }
 function installIntroSkip(video,stage,start,end,page){
@@ -1349,7 +1361,7 @@ async function restorePlaySession(){
   await acceptScriptLink();await loadAccount(rememberAccount);return false;
  }
  try{
-  const {createNvaSharedSession}=await import(new URL("assets/nva-session.js?v=3",document.baseURI).href);
+  const {createNvaSharedSession}=await import(new URL("assets/nva-session.js?v=accounts1",document.baseURI).href);
   sharedNvaSession=createNvaSharedSession("play",requestTimeout);
  }catch{}
  const returned=await sharedNvaSession?.resume((code,verifier)=>accountRequest('/sso/redeem',{code,verifier},6500));
@@ -1500,8 +1512,7 @@ async function handleNotification(event){
  }finally{state.saving=false;button.disabled=false}
 }
 async function accountRequest(path='',data,timeout=20000){const requestToken=accountToken;
- const base='https://nva-play-api.pau-escobedo04.workers.dev';
- const r=await fetch(base+'/api/account'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+requestToken,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,keepalive:path==='/progress'&&!!data,cache:'no-store',signal:requestTimeout(timeout)});
+ const r=await fetchApi('/api/account'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+requestToken,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,keepalive:path==='/progress'&&!!data,cache:'no-store',signal:requestTimeout(timeout)});
  const j=await r.json();if(!r.ok){if(r.status===401&&path!='/login'&&requestToken===accountToken){user=null;saved=[];progress=[];accountToken='';storeAccountToken('');refreshSessionView()}const error=Error(j.error||'Cuenta no disponible');error.hasAlternate=j.hasAlternate;throw error}return j;
 }
 async function loadAccount(retry=false){if(!accountToken)return;const currentToken=accountToken;try{const d=await accountRequest();if(accountToken!==currentToken)return;user=d.user;void refreshNotifications();saved=user.guest?[]:d.saved||[];progress=[];if(!user.guest){const p=await accountRequest('/progress').catch(()=>null);if(accountToken===currentToken)progress=p?.progress||[]}}catch{if(retry&&accountToken===currentToken)await loadAccount()}}
