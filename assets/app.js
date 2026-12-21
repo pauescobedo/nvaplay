@@ -380,6 +380,39 @@ function swipeSectionLinks(){
   .filter(link=>link.tabIndex>=0&&link.getClientRects().length)
   .map(link=>link.getAttribute('href'));
 }
+if(homeScreenLaunch&&navigator.standalone===true){
+ let pull=null;
+ const hint=document.createElement('div');
+ hint.className='pull-refresh';
+ hint.setAttribute('role','status');
+ hint.hidden=true;
+ document.body.append(hint);
+ const resetPull=()=>{pull=null;hint.hidden=true};
+ const available=()=>window.scrollY<=0&&!document.querySelector('dialog[open],.watch-page,#beta-gate,.catalog-wait');
+ app.addEventListener('touchstart',event=>{
+  resetPull();
+  if(event.touches.length!==1||!available()||event.target.closest('button,input,textarea,select,.live-guide,.watch-stage,video'))return;
+  const {clientX:x,clientY:y}=event.touches[0];
+  if(x>24&&x<window.innerWidth-24)pull={x,y,ready:false};
+ },{passive:true});
+ app.addEventListener('touchmove',event=>{
+  if(!pull)return;
+  if(event.touches.length!==1||!available())return resetPull();
+  const dx=Math.abs(event.touches[0].clientX-pull.x),dy=event.touches[0].clientY-pull.y;
+  if(dy< -6||dx>10&&dx>dy*.65)return resetPull();
+  pull.ready=dy>=100;
+  hint.hidden=dy<25;
+  const label=pull.ready?'Suelta para recargar':'Tira para recargar';
+  if(hint.textContent!==label)hint.textContent=label;
+ },{passive:true});
+ app.addEventListener('touchend',event=>{
+  const reload=pull?.ready&&!event.touches.length&&available();
+  resetPull();
+  if(reload)location.reload();
+ },{passive:true});
+ app.addEventListener('touchcancel',resetPull,{passive:true});
+ window.addEventListener('hashchange',resetPull);
+}
 app.addEventListener('touchstart',event=>{
  sectionSwipe=null;
  const target=event.target;
@@ -831,9 +864,10 @@ function progressRail(history=false,categories=[],heading=history?'Historial':'S
   }
   const title=e?episodeLabel(e,t):t.title;
   const status=progressEntryStatus(p);
-  return '<article class="tile progress-tile"><div class="progress-art"><button class="art" data-tooltip="'+esc(title)+'" aria-label="'+esc(title)+
-   '" data-resume="'+esc(t.id)+'" data-resume-episode="'+esc(p.episode||'')+'"><img src="'+esc(e?.backdrop||artPath(t))+'" alt="">'+
-   progressTrack(p)+'</button>'+(showAction?progressActionButton(p,title,history):'')+'</div>'+
+  const info=history&&!p.episode;
+  const control=info?'a href="'+esc(titleHash(t.id))+'"':'button data-resume="'+esc(t.id)+'" data-resume-episode="'+esc(p.episode||'')+'"';
+  return '<article class="tile progress-tile"><div class="progress-art"><'+control+' class="art" data-tooltip="'+esc(title)+'" aria-label="'+esc(title)+'">'+
+   '<img src="'+esc(e?.backdrop||artPath(t))+'" alt="">'+progressTrack(p)+(info?'</a>':'</button>')+(showAction?progressActionButton(p,title,history):'')+'</div>'+
    (status?'<small>'+esc(status)+'</small>':'')+'</article>';
  }).join('')+'</div></section>';
 }

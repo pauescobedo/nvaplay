@@ -1252,3 +1252,9 @@ html[data-section-swipe="backward"]::view-transition-new(root){animation-name:nv
   backdrop-filter: none;
  }
 }
+
+.pull-refresh{
+ position:fixed;top:calc(env(safe-area-inset-top,0px) + 72px);left:50%;transform:translateX(-50%);
+ z-index:40;pointer-events:none;white-space:nowrap;padding:9px 16px;border-radius:22px;
+ background:#191a1e;color:var(--yellow);font-size:15px;font-weight:600;box-shadow:0 3px 16px #0006;
+}
