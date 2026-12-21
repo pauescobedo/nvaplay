@@ -731,13 +731,13 @@ function followingLabel(t,count,episodes=false){t=t||{};const singular=episodes?
 function naviesConcerts(t){
  if(t?.category!=='Especiales')return null;
  const group=categoryGroups('Especiales').find(g=>g.name.trim().toLowerCase()==='the navies'&&g.titles.some(item=>item.id===t.id));
- if(group)return group.titles;
+ if(group)return group.titles.filter(item=>item.id!==t.id);
  if(!Object.prototype.hasOwnProperty.call(concerts,t.id))return null;
- return catalog.filter(item=>item.category==='Especiales'&&Object.prototype.hasOwnProperty.call(concerts,item.id));
+ return catalog.filter(item=>item.id!==t.id&&item.category==='Especiales'&&Object.prototype.hasOwnProperty.call(concerts,item.id));
 }
 function relatedFollowing(t){
  const shows=naviesConcerts(t);
- if(shows)return row('Ver más conciertos',shows);
+ if(shows)return shows.length?row('Ver más conciertos',shows):'';
  const list=followingTitles(t);return list.length?row(followingLabel(t,list.length),list):''}
 function categoryGroups(category){
  const titles=catalog.filter(t=>t.category===category);
@@ -978,7 +978,55 @@ async function requestPlayback(t,episodeId=null,alternate=false,trailer=false,re
  if(!(trailer?canTrailer(t):canPlay(t))){if(!user)openAccount();return}const pending=document.createElement('section');pending.className='watch-page watch-pending';pending.setAttribute('aria-label','Reproductor NVA Play');const ep=t.episodeDetails?.find(e=>e.id===episodeId);
  pending.innerHTML='<div class="watch-stage"><div class="watch-overlay"><button type="button" class="watch-back" aria-label="Volver" title="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></button><div class="watch-heading">'+playerHeading(t,ep,trailer)+'</div></div><div class="watch-spinner" role="status" aria-label="Cargando vídeo"></div><div class="watch-pending-error" hidden></div></div>';
  const close=()=>{pending.remove();document.body.classList.remove('watch-open');window.removeEventListener('hashchange',close);window.removeEventListener('keydown',escape);window.removeEventListener('pagehide',close)};const back=()=>returnToPlaybackOrigin(returnHash,pending,close);const escape=e=>{if(e.key==='Escape')back()};pending.querySelector('.watch-back').onclick=back;document.body.append(pending);document.body.classList.add('watch-open');window.addEventListener('hashchange',close);window.addEventListener('keydown',escape);window.addEventListener('pagehide',close,{once:true});
- try{const r=await accountRequest(trailer?'/trailer':'/play',{id:t.id,alternate,...(episodeId?{episode:episodeId}:{})});if(!pending.isConnected||pending.dataset.returning)return;close();play(r.url,t,episodeId,{alternate,hasAlternate:r.hasAlternate,trailer,returnHash})}catch(e){if(!pending.isConnected||pending.dataset.returning)return;pending.querySelector('.watch-spinner').hidden=true;const err=pending.querySelector('.watch-pending-error');err.hidden=false;err.textContent=e.message;const retry=document.createElement('button');retry.className='primary';retry.textContent='Reintentar';retry.onclick=()=>{close();requestPlayback(t,episodeId,alternate,trailer,returnHash)};const actions=document.createElement('div');actions.className='watch-error-actions';actions.append(retry);if(!alternate&&e.hasAlternate!==false){const other=document.createElement('button');other.className='secondary';other.textContent='Servidor alternativo';other.onclick=()=>{close();requestPlayback(t,episodeId,true,trailer,returnHash)};actions.append(other)}err.append(actions)}
+ try{const r=await accountRequest(trailer?'/trailer':'/play',{id:t.id,alternate,...(episodeId?{episode:episodeId}:{})});if(!pending.isConnected||pending.dataset.returning)return;close();play(r.url,t,episodeId,{serverNow:r.serverNow,premiereAt:r.premiereAt,alternate,hasAlternate:r.hasAlternate,trailer,returnHash})}catch(e){if(!pending.isConnected||pending.dataset.returning)return;pending.querySelector('.watch-spinner').hidden=true;const err=pending.querySelector('.watch-pending-error');err.hidden=false;err.textContent=e.message;const retry=document.createElement('button');retry.className='primary';retry.textContent='Reintentar';retry.onclick=()=>{close();requestPlayback(t,episodeId,alternate,trailer,returnHash)};const actions=document.createElement('div');actions.className='watch-error-actions';actions.append(retry);if(!alternate&&e.hasAlternate!==false){const other=document.createElement('button');other.className='secondary';other.textContent='Servidor alternativo';other.onclick=()=>{close();requestPlayback(t,episodeId,true,trailer,returnHash)};actions.append(other)}err.append(actions)}
+}
+function installPremiere(video,page,options){
+ const {serverNow,premiereAt}=options;
+ if(!Number.isFinite(serverNow)||!Number.isFinite(premiereAt)||video.tagName!=='VIDEO')return null;
+ const initial=(serverNow-premiereAt)/1000,received=performance.now();
+ const elapsed=()=>Math.max(0,initial+(performance.now()-received)/1000);
+ const edge=()=>Math.min(video.duration,elapsed());
+ const active=()=>Number.isFinite(video.duration)&&elapsed()<video.duration;
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='premiere-live';
+ button.hidden=true;
+ let joined=false,timer;
+ function join(){
+  if(!active())return;
+  joined=true;
+  video.currentTime=edge();
+ }
+ function check(){
+  if(!Number.isFinite(video.duration))return;
+  if(!active()){
+   button.remove();
+   clearInterval(timer);
+   return;
+  }
+  const limit=edge();
+  if(video.currentTime>limit+.15)video.currentTime=limit;
+  const behind=limit-video.currentTime>2;
+  const label=behind?'Volver al directo':'En directo';
+  if(button.textContent!==label){
+   button.textContent=label;
+   button.setAttribute('aria-disabled',String(!behind));
+  }
+  if(button.hidden)button.hidden=false;
+ }
+ button.onclick=()=>{
+  if(button.getAttribute('aria-disabled')==='true')return;
+  join();
+  video.play().catch(()=>{});
+  check();
+ };
+ video.addEventListener('loadedmetadata',()=>{if(!joined)join();check()});
+ video.addEventListener('seeking',check);
+ video.addEventListener('timeupdate',check);
+ video.addEventListener('playing',check);
+ timer=setInterval(check,500);
+ page.addEventListener('watch-close',()=>clearInterval(timer),{once:true});
+ return {button,edge,active};
 }
 function play(url,t=null,episodeId=null,options={}){
  if(!/^https?:\/\//i.test(url))return;
@@ -994,6 +1042,7 @@ function play(url,t=null,episodeId=null,options={}){
  const stage=document.createElement('div');stage.className='watch-stage';stage.append(v);
  const mobileWatch=matchMedia('(max-width:760px), (pointer:coarse)').matches;
  if(mobileWatch&&v.tagName==='VIDEO')installWatchFrameSignal(v,stage,d);
+ const premiere=installPremiere(v,d,options);
  const tv=document.documentElement.classList.contains('tv-mode');
  let savePlayback=()=>{}, markEpisode;
  if(real&&t&&user&&!user.guest&&!options.trailer&&v.tagName==='VIDEO'){
@@ -1028,7 +1077,7 @@ function play(url,t=null,episodeId=null,options={}){
   }catch(error){alert(error.message)}
   finally{marking=false}
  };
- const resume=()=>{if(hasResumePosition(previous,v.duration))v.currentTime=previous.time};
+ const resume=()=>{if(!premiere?.active()&&hasResumePosition(previous,v.duration))v.currentTime=previous.time};
  if(mobileWatch)v.addEventListener('playing',resume,{once:true});
  else v.addEventListener('loadedmetadata',resume);
  savePlayback=persist;window.addEventListener('pagehide',savePlayback);v.addEventListener('playing',()=>{started=true});v.addEventListener('timeupdate',()=>{
@@ -1069,7 +1118,7 @@ function play(url,t=null,episodeId=null,options={}){
  const start=Number(episode.intro_start),end=start+introDuration;if(Number.isFinite(start)&&start>=0&&Number.isFinite(end)){
  installIntroSkip(v,stage,start,end,d);
  }}
- if(v.tagName==='VIDEO')installNvaControls(v,stage,null,!options.trailer&&!episodeId?concerts[t?.id]?.songs:null);
+ if(v.tagName==='VIDEO')installNvaControls(v,stage,null,!options.trailer&&!episodeId?concerts[t?.id]?.songs:null,premiere);
  if(markEpisode){
   const button=document.createElement('button');
   button.type='button';
@@ -1092,7 +1141,7 @@ function play(url,t=null,episodeId=null,options={}){
    const retry=document.createElement('button');retry.className='primary';retry.textContent='Reintentar';
    retry.onclick=()=>{closePage();requestPlayback(t,episodeId,!!options.alternate,!!options.trailer,options.returnHash)};
    actions.append(retry);
-   if(options.hasAlternate&&!options.alternate){
+   if(options.hasAlternate&&!options.alternate&&!premiere?.active()){
     const other=document.createElement('button');other.className='secondary';other.textContent='Servidor alternativo';
     other.onclick=()=>{closePage();requestPlayback(t,episodeId,true,!!options.trailer,options.returnHash)};
     actions.append(other);

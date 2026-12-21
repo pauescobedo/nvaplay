@@ -1258,3 +1258,10 @@ html[data-section-swipe="backward"]::view-transition-new(root){animation-name:nv
  z-index:40;pointer-events:none;white-space:nowrap;padding:9px 16px;border-radius:22px;
  background:#191a1e;color:var(--yellow);font-size:15px;font-weight:600;box-shadow:0 3px 16px #0006;
 }
+.watch-transport .premiere-live:not([hidden]){
+ position:absolute;bottom:100%;right:var(--video-margin,4vw);display:inline-flex;align-items:center;
+ gap:8px;width:auto;height:auto;padding:8px 13px;color:#101114;background:var(--yellow);
+ font:600 15px Barlow,sans-serif;border:0;border-radius:6px;cursor:pointer
+}
+.watch-transport .premiere-live[aria-disabled=true]{background:#101114cf;color:white;cursor:default}
+.premiere-live::before{content:'';width:8px;height:8px;background:#ed3939;border-radius:50%}

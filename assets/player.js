@@ -17,14 +17,14 @@ function fitNvaVideo(v,stage){
  const resize=new ResizeObserver(update);resize.observe(stage);v.addEventListener('loadedmetadata',update);v.addEventListener('resize',update);stage.addEventListener('fullscreenchange',update);stage.addEventListener('webkitfullscreenchange',update);
  const cleanup=new MutationObserver(()=>{if(!stage.isConnected){resize.disconnect();cleanup.disconnect()}});cleanup.observe(document.body,{childList:true,subtree:true});update();requestAnimationFrame(update);
 }
-function installNvaControls(v,stage,live=null,chapters=null){
+function installNvaControls(v,stage,live=null,chapters=null,premiere=null){
  fitNvaVideo(v,stage);
  const tv=document.documentElement.classList.contains('tv-mode');
  const fullscreen=()=>{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen)?.call(document)}else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>{});else if(stage.webkitRequestFullscreen)stage.webkitRequestFullscreen();else v.webkitEnterFullscreen?.()};
  const paths={play:'<path d="m9 5 11 7-11 7Z"/>',pause:'<path d="M8 5v14M16 5v14"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" stroke="none"/>',back:'<path d="M5 8a8 8 0 1 1-1 8M5 3v5h5"/><text x="12" y="16" class="skip-digit">5</text>',forward:'<path d="M19 8a8 8 0 1 0 1 8M19 3v5h-5"/><text x="12" y="16" class="skip-digit">5</text>',volume:'<path d="m11 5-6 5H2v4h3l6 5ZM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',muted:'<path d="m11 5-6 5H2v4h3l6 5Zm5 4 6 6m0-6-6 6"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',collapse:'<path d="M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5"/>'};const icon=n=>'<svg viewBox="0 0 24 24">'+paths[n]+'</svg>';const fullscreenIcon=bar=>{const b=bar.querySelector('[data-control=expand]');const update=()=>{const full=document.fullscreenElement===stage||document.webkitFullscreenElement===stage;b.innerHTML=icon(full?'collapse':'expand');b.setAttribute('aria-label',full?'Salir de pantalla completa':'Pantalla completa');b.title=b.getAttribute('aria-label')};stage.addEventListener('fullscreenchange',update);stage.addEventListener('webkitfullscreenchange',update);update()};
  const mobile=matchMedia('(max-width:760px), (pointer:coarse)');
  if(live){
- const bar=document.createElement('div');bar.className='watch-transport live-transport';bar.innerHTML='<div class="watch-controls"><button data-control="play" aria-label="Ver en directo">'+icon('play')+'</button><span class="live-control-space"></span><button data-control="volume" aria-label="Silenciar">'+icon('volume')+'</button><input class="watch-volume" type="range" min="0" max="1" step=".01" value="1" aria-label="Volumen"><button data-control="expand" aria-label="Pantalla completa">'+icon('expand')+'</button></div>';stage.append(bar);v.controls=false;fullscreenIcon(bar);
+ const bar=document.createElement('div');bar.className='watch-transport live-transport';bar.innerHTML='<div class="watch-controls"><button data-control="play" aria-label="Ver en directo">'+icon('play')+'</button><span class="live-control-space"></span><button data-control="volume" aria-label="Silenciar">'+icon('volume')+'</button><input class="watch-volume" type="range" min="0" max="1" step=".01" value="1" aria-label="Volumen"><button data-control="expand" aria-label="Pantalla completa">'+icon('expand')+'</button></div>';stage.append(bar);if(premiere)bar.append(premiere.button);v.controls=false;fullscreenIcon(bar);
  const play=bar.querySelector('[data-control=play]'),mute=bar.querySelector('[data-control=volume]'),vol=bar.querySelector('input');let timer;
  const show=()=>{stage.classList.remove('controls-asleep');clearTimeout(timer);if(!v.paused)timer=setTimeout(()=>{if(!bar.querySelector(':focus-visible')&&!stage.classList.contains('watch-scrubbing'))stage.classList.add('controls-asleep')},3000)};
  const sync=()=>{play.innerHTML=icon(v.paused?'play':'pause');play.setAttribute('aria-label',v.paused?'Ver en directo':'Pausar')};
@@ -34,9 +34,10 @@ function installNvaControls(v,stage,live=null,chapters=null){
  for(const event of ['play','pause'])v.addEventListener(event,()=>{sync();show()});stage.addEventListener('pointermove',show);stage.addEventListener('touchstart',show,{passive:true});bar.addEventListener('focusin',show);v.addEventListener('click',()=>{if(tv||!mobile.matches)live.toggle();show()});vol.style.setProperty('--range-progress','100%');sync();show();return;
  }
  let started=false;stage.classList.add('initial-buffering');const ready=()=>{started=true;stage.classList.remove('initial-buffering');show();stage.querySelector('.watch-start-fallback')?.remove()};if(matchMedia('(max-width:760px), (pointer:coarse)').matches)stage.addEventListener('watch-first-frame',ready,{once:true});else v.addEventListener('playing',ready,{once:true});
- const bar=document.createElement('div');bar.className='watch-transport';bar.innerHTML='<div class="watch-controls"><button data-control="back" aria-label="Retroceder 5 segundos" class="watch-skip-button">'+icon('back')+'</button><button data-control="play" aria-label="Reproducir">'+icon('play')+'</button><button data-control="forward" aria-label="Avanzar 5 segundos" class="watch-skip-button">'+icon('forward')+'</button><span class="watch-clock">0:00</span><input type="range" class="watch-seek" min="0" max="100" step=".1" value="0" aria-label="Posición del vídeo"><span class="watch-clock watch-clock-remaining" title="Tiempo restante">−0:00</span><button data-control="volume" aria-label="Silenciar">'+icon('volume')+'</button><input class="watch-volume" type="range" min="0" max="1" step=".01" value="1" aria-label="Volumen"><button data-control="expand" aria-label="Pantalla completa">'+icon('expand')+'</button></div>';stage.append(bar);v.controls=false;fullscreenIcon(bar);
+ const bar=document.createElement('div');bar.className='watch-transport';bar.innerHTML='<div class="watch-controls"><button data-control="back" aria-label="Retroceder 5 segundos" class="watch-skip-button">'+icon('back')+'</button><button data-control="play" aria-label="Reproducir">'+icon('play')+'</button><button data-control="forward" aria-label="Avanzar 5 segundos" class="watch-skip-button">'+icon('forward')+'</button><span class="watch-clock">0:00</span><input type="range" class="watch-seek" min="0" max="100" step=".1" value="0" aria-label="Posición del vídeo"><span class="watch-clock watch-clock-remaining" title="Tiempo restante">−0:00</span><button data-control="volume" aria-label="Silenciar">'+icon('volume')+'</button><input class="watch-volume" type="range" min="0" max="1" step=".01" value="1" aria-label="Volumen"><button data-control="expand" aria-label="Pantalla completa">'+icon('expand')+'</button></div>';stage.append(bar);if(premiere)bar.append(premiere.button);v.controls=false;fullscreenIcon(bar);
  const seek=bar.querySelector('.watch-seek'),vol=bar.querySelector('.watch-volume'),clock=bar.querySelector('.watch-clock'),remaining=bar.querySelector('.watch-clock-remaining'),play=bar.querySelector('[data-control=play]'),mute=bar.querySelector('[data-control=volume]');let timer;const show=()=>{stage.classList.remove('controls-asleep');clearTimeout(timer);if(!v.paused)timer=setTimeout(()=>{if(!bar.querySelector(':focus-visible')&&!stage.classList.contains('watch-scrubbing'))stage.classList.add('controls-asleep')},3000)};
 
+ const seekLimit=()=>premiere?.edge()??v.duration;
  let scrubbing=false;const time=n=>Number.isFinite(n)?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):'0:00';const updateRemaining=position=>{remaining.textContent='−'+time(Math.max(0,v.duration-position));};const sync=()=>{if(Number.isFinite(v.duration)){seek.max=v.duration;if(!scrubbing)seek.value=v.currentTime}if(!scrubbing){clock.textContent=time(v.currentTime);updateRemaining(v.currentTime)}clock.title='Duración: '+time(v.duration);seek.style.setProperty('--range-progress',(v.duration?100*Number(seek.value)/v.duration:0)+'%');play.innerHTML=icon(v.paused?'play':'pause');play.setAttribute('aria-label',v.paused?'Reproducir':'Pausar')};const toggle=()=>{
  if(!started&&!mobile.matches&&!tv)return;
  if(!v.paused){v.pause();return}
@@ -48,7 +49,7 @@ function installNvaControls(v,stage,live=null,chapters=null){
  };
  const skip=(n,touch=false,total=n)=>{
   if(!started||!Number.isFinite(v.duration))return;
-  const next=Math.max(0,Math.min(v.duration,v.currentTime+n));
+  const next=Math.max(0,Math.min(seekLimit(),v.currentTime+n));
   if(next===v.currentTime)return;
   v.currentTime=next;
   feedback.dataset.side=n<0?'left':'right';
@@ -71,7 +72,7 @@ function installNvaControls(v,stage,live=null,chapters=null){
   show();
  }
  function finishSeek(commit){
-  if(commit&&Number.isFinite(v.duration))v.currentTime=Number(seek.value);
+  if(commit&&Number.isFinite(v.duration))v.currentTime=Math.min(seekLimit(),Number(seek.value));
   scrubbing=false;
   preview.hidden=true;
   stage.classList.remove('watch-scrubbing');
@@ -80,6 +81,7 @@ function installNvaControls(v,stage,live=null,chapters=null){
  }
  seek.addEventListener('pointerdown',previewSeek);
  seek.oninput=()=>{
+  if(premiere&&Number(seek.value)>seekLimit())seek.value=seekLimit();
   scrubbing=true;
   clock.textContent=time(Number(seek.value));
   updateRemaining(Number(seek.value));
@@ -107,9 +109,9 @@ function installNvaControls(v,stage,live=null,chapters=null){
  const closeChapters=()=>{list.hidden=true;toggleChapter.setAttribute('aria-expanded','false');syncChapterNext()};
  toggleChapter.onclick=()=>{list.hidden=!list.hidden;toggleChapter.setAttribute('aria-expanded',String(!list.hidden));requestAnimationFrame(syncChapterNext);show()};
  chapterNext.onclick=()=>{list.scrollBy({left:Math.max(100,list.clientWidth*.8),behavior:'smooth'});show()};list.addEventListener('scroll',syncChapterNext,{passive:true});if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(syncChapterNext);observer.observe(list)};
- const buttons=chapters.map(([name,seconds])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.title=time(seconds);b.onclick=()=>{if(!Number.isFinite(v.duration)||seconds>=v.duration)return;v.currentTime=seconds;closeChapters();show()};list.append(b);return b});
- const updateChapters=()=>chapters.forEach(([,sec],i)=>{buttons[i].disabled=!Number.isFinite(v.duration)||sec>=v.duration});
- v.addEventListener('loadedmetadata',updateChapters);v.addEventListener('durationchange',updateChapters);updateChapters();
+ const buttons=chapters.map(([name,seconds])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.title=time(seconds);b.onclick=()=>{if(!Number.isFinite(v.duration)||seconds>=seekLimit())return;v.currentTime=seconds;closeChapters();show()};list.append(b);return b});
+ const updateChapters=()=>chapters.forEach(([,sec],i)=>{buttons[i].disabled=!Number.isFinite(v.duration)||sec>=seekLimit()});
+ if(premiere)v.addEventListener('timeupdate',updateChapters);v.addEventListener('loadedmetadata',updateChapters);v.addEventListener('durationchange',updateChapters);updateChapters();
  }
  const feedback=document.createElement('div');feedback.className='watch-skip-feedback';feedback.setAttribute('aria-hidden','true');stage.append(feedback);const pulse=document.createElement('div');pulse.className='watch-play-pulse';pulse.setAttribute('aria-hidden','true');stage.append(pulse);
  let interacted=false;const mark=()=>{interacted=true};bar.addEventListener('pointerdown',mark);v.addEventListener('pointerdown',mark);stage.addEventListener('keydown',mark);

@@ -206,7 +206,10 @@
   const play=transport.querySelector('[data-control="play"]');
   const seek=transport.querySelector('.watch-seek');
   const next=controls.find(element=>element.matches('.watch-next-toggle'));
+  const premiere=controls.find(element=>element.matches('.premiere-live'));
+  if(control===premiere&&vertical>0){focusControl(seek);return true}
   if(control===seek){
+   if(vertical<0&&premiere){focusControl(premiere);return true}
    if(horizontal&&Number.isFinite(video.duration)&&video.duration>0){
     control.value=Math.max(0,Math.min(video.duration,video.currentTime+horizontal*5));
     control.dispatchEvent(new Event('input',{bubbles:true}));
