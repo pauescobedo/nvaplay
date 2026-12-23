@@ -1265,3 +1265,11 @@ html[data-section-swipe="backward"]::view-transition-new(root){animation-name:nv
 }
 .watch-transport .premiere-live[aria-disabled=true]{background:#101114cf;color:white;cursor:default}
 .premiere-live::before{content:'';width:8px;height:8px;background:#ed3939;border-radius:50%}
+
+.detail-hero .production-back{
+ position:absolute;z-index:3;top:clamp(10px,2vh,20px);left:calc(var(--edge) - 8px);
+ display:grid;place-items:center;width:44px;height:44px;color:white;background:none;
+ border:0;box-shadow:none;-webkit-tap-highlight-color:transparent;
+}
+.production-back svg{width:28px;height:28px;filter:drop-shadow(0 1px 3px #000b)}
+.detail-hero .production-back:is(:hover,:focus-visible){color:var(--yellow)}
