@@ -176,8 +176,15 @@
   const actions=[
    controls.find(element=>element.matches('.live-stage [data-control="expand"]')),
    player,
-   ...controls.filter(element=>element.matches('.live-info-actions a,.live-info-actions button'))
+   ...controls.filter(element=>element.matches('.live-info-more,.live-info-actions a,.live-info-actions button'))
   ].filter(element=>element&&(!fullscreen||fullscreen.contains(element)));
+  if(control.matches('.live-info-more[aria-expanded="true"]')&&vertical){
+   const copy=control.previousElementSibling;
+   if(vertical<0?copy.scrollTop>0:copy.scrollTop+copy.clientHeight<copy.scrollHeight-1){
+    copy.scrollBy({top:vertical*copy.clientHeight*.65,behavior:'smooth'});
+    return true;
+   }
+  }
   if(control===guide){
    if(horizontal)guide.scrollLeft+=horizontal*Math.max(100,Math.round(guide.clientWidth*.55));
    if(vertical<0)focusControl(actions.includes(liveRowOrigin)?liveRowOrigin:player||actions[0]);
