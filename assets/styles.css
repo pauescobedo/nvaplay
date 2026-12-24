@@ -1331,3 +1331,14 @@ html.live-inline-open body>header,html.live-inline-open body>nav.mobile-bottom-n
 .tv-mode .watch-chapter-control button:focus{background:#181818e8;border-color:transparent}
 .tv-mode :is(#search-button,#tv-update,.watch-back,.hero-save,.live-info-actions .live-save):focus{color:var(--yellow);background:transparent;box-shadow:none}
 .tv-mode .tv-sidebar:focus-within a.active:not(:focus){color:#fff}
+
+#account-modal [aria-controls="tv-code-panel"] svg:last-child{transition:transform .2s}
+#account-modal [aria-controls="tv-code-panel"][aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#account-modal .tv-link-code[hidden]{display:none}
+#account-modal .account-page h1[autofocus]:focus{outline:none}
+#account-modal .account-close:focus:not(:focus-visible){outline:none;box-shadow:none}
+.device-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid #ffffff1a}
+.device-list small{display:block;color:#b9b9c2;margin-top:5px}
+.device-list span{color:var(--yellow);font-weight:600}
+.device-list button{color:#fff;background:#ffffff10;border:none;border-radius:8px;padding:10px 14px;font:600 16px Barlow,sans-serif}
+.device-list button:is(:hover,:focus-visible){color:var(--yellow);outline:none}

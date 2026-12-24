@@ -20,6 +20,16 @@ export function createNvaSharedSession(app, timeoutSignal = ms => AbortSignal.ti
   const callback = window.location.origin + window.location.pathname
   const allowed = callbacks[app].includes(callback)
 
+  const inline = app==='play' && ['https://nvaplay.es/','https://www.nvaplay.es/'].includes(callback)
+  async function exchange(route, values) {
+    const url=new URL('/auth/nva/'+route,accountHost)
+    url.search=new URLSearchParams({app,return:callback,state:nonce(),inline:'1',...values})
+    const response=await fetch(url,{credentials:'include',cache:'no-store',redirect:'error',signal:timeoutSignal(4500)})
+    const data=await response.json()
+    if(validCode(data.probe))sessionStorage.setItem(probeKey,data.probe)
+    sessionStorage.setItem(checkedKey,String(Date.now()))
+    return data
+  }
   const navigate = (route        , flow      , values                        ) => {
     sessionStorage.setItem(flowKey, JSON.stringify(flow))
     const url = new URL(`/auth/nva/${route}`, accountHost)
@@ -29,6 +39,15 @@ export function createNvaSharedSession(app, timeoutSignal = ms => AbortSignal.ti
 
   return {
     async resume   (redeem                                                ) {
+      if(inline&&!location.hash.startsWith('#nva-sso=')){
+        try{
+          if(localStorage.getItem(signOutKey)||localStorage.getItem('nva-account-token')||sessionStorage.getItem('nva-account-token'))return {handled:false}
+          const verifier=nonce()
+          const data=await exchange('continue',{bind:'0',challenge:await sha256(verifier)})
+          const session=data.status==='code'&&validCode(data.code)?await redeem(data.code,verifier):null
+          return {handled:true,status:data.status,session}
+        }catch{return {handled:true,status:'unavailable'}}
+      }
       if (!allowed || !location.hash.startsWith('#nva-sso=')) return { handled: false }         
       const params = new URLSearchParams(location.hash.slice(1))
       let flow              = null
@@ -61,6 +80,10 @@ export function createNvaSharedSession(app, timeoutSignal = ms => AbortSignal.ti
         if (!authenticated && localStorage.getItem(signOutKey)) return false
         const lastCheck = Number(sessionStorage.getItem(checkedKey))
         if (authenticated && !publish && Date.now() - lastCheck < 60 * 60 * 1000) return false
+        if(inline){
+          const result=await exchange('continue',{bind:'1',challenge:await sha256(nonce())})
+          return result.status==='missing'?'missing':false
+        }
         const response = await fetch(`${accountHost}/auth/nva/status`, { cache: 'no-store', signal: timeoutSignal(2200) })
         if (!response.ok || !(await response.json()).sso) return false
         const verifier = nonce()
@@ -75,10 +98,12 @@ export function createNvaSharedSession(app, timeoutSignal = ms => AbortSignal.ti
       if (!allowed) return false
       try {
         if (explicit) localStorage.removeItem(signOutKey)
+        if(inline&&!validCode(sessionStorage.getItem(probeKey)))await exchange('continue',{bind:'1',challenge:await sha256(nonce())})
         const probe = sessionStorage.getItem(probeKey)
-        if (!validCode(probe)) return explicit ? this.check(true, true) : false
+        if (!validCode(probe)) return explicit && !inline ? this.check(true, true) : false
         const signIn = await prepare(probe)
         if (!validCode(signIn.ticket)) return false
+        if(inline){await exchange('bind',{ticket:signIn.ticket});return false}
         navigate('bind', { state: nonce(), returnTo: location.href }, { ticket: signIn.ticket })
         return true
       } catch { return false }

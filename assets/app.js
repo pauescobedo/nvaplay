@@ -969,7 +969,7 @@ function openContinueDialog(trigger){
  const heading=dialog.querySelector('#continue-series-title');
  if(isActivityPointer()){
   heading.tabIndex=-1;
-  heading.setAttribute('autofocus','');
+  heading?.setAttribute('autofocus','');
  }
  dialog.showModal();
  if(heading.hasAttribute('autofocus'))heading.focus({preventScroll:true});
@@ -1516,7 +1516,7 @@ async function restorePlaySession(){
   await acceptScriptLink();await loadAccount(rememberAccount);return false;
  }
  try{
-  const {createNvaSharedSession}=await import(new URL("assets/nva-session.js?v=accounts1",document.baseURI).href);
+  const {createNvaSharedSession}=await import(new URL("assets/nva-session.js?v=inline2",document.baseURI).href);
   sharedNvaSession=createNvaSharedSession("play",requestTimeout);
  }catch{}
  const returned=await sharedNvaSession?.resume((code,verifier)=>accountRequest('/sso/redeem',{code,verifier},6500));
@@ -1531,7 +1531,9 @@ async function restorePlaySession(){
   if(user&&(returned.status==="missing"||returned.publish))return sharedNvaSession.share(prepareSharedSession);
   return false;
  }
- return sharedNvaSession.check(Boolean(user));
+ const checked=await sharedNvaSession.check(Boolean(user));
+ if(checked==='missing')return user?sharedNvaSession.share(prepareSharedSession):false;
+ return checked;
 }
 async function start(){
  showLoading();
@@ -1679,13 +1681,15 @@ function profileAvatarStyle(profile) {
 }
 function updateAvatar(){const a=document.querySelector('.account');document.body.classList.toggle('account-visitor',!!user?.guest);a.classList.toggle('session-pending',sessionPending);a.classList.toggle('admin-avatar',!sessionPending&&user?.role==='admin');a.removeAttribute('data-notification');if(sessionPending){a.textContent='';a.setAttribute('aria-label','Comprobando sesión');a.setAttribute('aria-busy','true');return}a.removeAttribute('aria-busy');if(user)a.textContent=user.initial||user.display_name[0].toUpperCase();else a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>';a.classList.toggle('guest',!user);a.style.background=user?.guest?'#fff':avatarColor(user?.color)||'';a.style.color=user?.guest?avatarColor(user.color):'';a.setAttribute('aria-label',user?'Cuenta de '+user.display_name:'Iniciar sesión');updateNotificationIndicators()}
 function openAccount(editRequested=false){let modal=document.querySelector("#account-modal");if(!modal){modal=document.createElement("dialog");modal.id="account-modal";modal.innerHTML='<button class="account-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="account-modal-body"></div>';document.body.append(modal);modal.querySelector(".account-close").onclick=e=>{e.stopPropagation();closeAccountModal(modal)};modal.onclose=()=>modal.remove();modal.addEventListener("click",e=>{if(e.target===modal)closeAccountModal(modal)});modal.addEventListener("cancel",e=>{e.preventDefault();closeAccountModal(modal)});}if(editRequested===true)modal.dataset.editRequested="1";renderAccount();if(!modal.open){
- if(!user&&mobileNavigation.matches&&!tvLaunch){
+ if(!tvLaunch){
   const heading=modal.querySelector('.account-page>h1');
-  heading.tabIndex=-1;
-  heading.setAttribute('autofocus','');
+  if(heading)heading.tabIndex=-1;
+  heading?.setAttribute('autofocus','');
  }
+ const initial=tvLaunch?modal.querySelector(".tv-login-options button,.account-notification-archive,.account-menu-action"):modal.querySelector('h1[autofocus]');
+ initial?.setAttribute('autofocus','');
  modal.showModal();
- if(tvLaunch)modal.querySelector(".tv-login-options button")?.focus({preventScroll:true});
+ initial?.focus({preventScroll:true});
  requestAnimationFrame(()=>modal.classList.add("account-visible"));
 }}
  const previewUpdates=tvLaunch&&!androidTvApp&&['localhost','127.0.0.1'].includes(location.hostname);
@@ -1736,7 +1740,7 @@ function setupTvLogin(target,login){
    login.elements.username.focus();
   };
   button.onclick=()=>{
-   target.innerHTML='<section class="page account-page"><h1>Entrar con código</h1><p>En el móvil, abre nvaplay.es e inicia sesión. En Mi cuenta, pulsa «Vincular televisión».</p><form class="account-card" id="login-account"><label>Código del móvil<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="11" pattern="[0-9 ]{9,11}" placeholder="000 000 000" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-back">Volver</button><p role="status"></p></form></section>';
+   target.innerHTML='<section class="page account-page"><h1>Entrar con código</h1><p>En el móvil, abre nvaplay.es e inicia sesión. En Mi cuenta → Dispositivos vinculados, pulsa «Vincular televisión».</p><form class="account-card" id="login-account"><label>Código del móvil<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9]{3}-?[0-9]{3}" placeholder="000-000" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-back">Volver</button><p role="status"></p></form></section>';
    const form=target.querySelector('form');
    form.querySelector('.account-back').onclick=()=>renderAccount();
    form.onsubmit=e=>{
@@ -1750,34 +1754,72 @@ function setupTvLogin(target,login){
      closeAccountModal(target.closest('dialog'));
     });
    };
+   form.elements.code.oninput=({target})=>{
+    const digits=target.value.replace(/\D/g,'').slice(0,6);
+    target.value=digits.length>3?digits.slice(0,3)+'-'+digits.slice(3):digits;
+   };
    form.elements.code.focus();
   };
   return;
  }
  button.className='account-menu-action';
  button.innerHTML='<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span>Vincular televisión</span>';
- target.querySelector('#account-logout').before(button);
+ target.querySelector('.device-list').before(button);
+ button.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+ button.setAttribute('aria-expanded','false');
+ button.setAttribute('aria-controls','tv-code-panel');
+ const panel=document.createElement('div');
+ panel.id='tv-code-panel';panel.className='tv-link-code';panel.hidden=true;
+ panel.setAttribute('role','status');
+ button.after(panel);
  button.onclick=async()=>{
-  button.disabled=true;
-  const panel=document.createElement('div');
-  panel.className='tv-link-code';
-  panel.setAttribute('role','status');
+  panel.hidden=!panel.hidden;
+  button.setAttribute('aria-expanded',String(!panel.hidden));
+  if(panel.hidden&&panel.dataset.failed){panel.textContent='';delete panel.dataset.failed}
+  if(panel.hidden||panel.textContent)return;
   panel.textContent='Generando código…';
-  button.nextElementSibling?.matches('.tv-link-code')&&button.nextElementSibling.remove();
-  button.after(panel);
   const started=Date.now();
   try{
    const {code}=await accountRequest('/tv/code',{});
-   if(!/^\d{9}$/.test(code))throw Error('No se pudo generar el código.');
+   if(!/^\d{6}$/.test(code))throw Error('No se pudo generar el código.');
    panel.innerHTML='En tu televisión, elige «Entrar con código».<strong></strong>Caduca en tres minutos. Úsalo solo en tu televisión y no lo compartas.';
-   panel.querySelector('strong').textContent=code.match(/.{3}/g).join(' ');
-   setTimeout(()=>panel.textContent='Código caducado. Pulsa Vincular televisión para generar otro.',Math.max(0,180000-Date.now()+started));
+   panel.querySelector('strong').textContent=code.match(/.{3}/g).join('-');
+   setTimeout(()=>{panel.textContent='';panel.hidden=true;button.setAttribute('aria-expanded','false')},Math.max(0,180000-Date.now()+started));
    panel.scrollIntoView({block:'nearest'});
-  }catch(e){panel.textContent=e.message}
-  finally{button.disabled=false}
+  }catch(e){panel.textContent=e.message;panel.dataset.failed='1'}
  };
 }
+async function showDevices(target){
+ target.innerHTML='<section class="page account-page"><button class="account-back" type="button">‹ Volver</button><h1>Dispositivos vinculados</h1><div class="device-list" aria-live="polite">Cargando sesiones…</div></section>';
+ const list=target.querySelector('.device-list'),back=target.querySelector('.account-back');
+ back.onclick=()=>renderAccount();
+ if(tvLaunch)back.focus();else setupTvLogin(target);
+ try{
+  const {devices}=await accountRequest('/devices');
+  if(!list.isConnected)return;
+  list.textContent='';
+  for(const device of devices){
+   const row=document.createElement('div');
+   const date=new Date(device.created.replace(' ','T')+'Z').toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'});
+   row.innerHTML='<div><strong>'+esc(device.name)+'</strong><small>Inicio de sesión el '+esc(date)+'</small></div>'+(device.current?'<span>Este dispositivo</span>':'<button type="button">Cerrar sesión</button>');
+   list.append(row);
+   const close=row.querySelector('button');
+   if(!close)continue;
+   close.onclick=async()=>{
+    if(!await confirmActivity('¿Cerrar sesión en '+device.name+'?','La sesión iniciada el '+date+' perderá el acceso a NVA Play.','Cerrar sesión'))return;
+    if(!row.isConnected)return;
+    close.disabled=true;
+    try{
+     await accountRequest('/devices',{id:device.id});
+     const next=row.nextElementSibling?.querySelector('button')||row.previousElementSibling?.querySelector('button')||back;
+     row.remove();if(tvLaunch)next.focus();
+    }catch(e){close.disabled=false;row.querySelector('small').textContent=e.message}
+   };
+  }
+ }catch(e){list.textContent=e.message}
+}
 function drawAccount(view="profile"){const target=document.querySelector(".account-modal-body");if(!target)return;
+ if(user&&!user.guest&&view==='devices'){void showDevices(target);return}
  if(!user&&view==='recovery'){target.innerHTML='<section class="page account-page account-recovery-view"><button class="account-back" type="button"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg> Volver</button><h1>¿Has olvidado tu contraseña?</h1><p>Contacta con la administración de NVA Play para restablecer tu contraseña.</p></section>';target.querySelector('.account-back').onclick=()=>renderAccount('login');return}
  if(!user){target.innerHTML='<section class="page account-page"><h1>Inicia sesión con tu cuenta NVA</h1><form class="account-card" id="login-account"><label>Usuario<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-forgot">¿Has olvidado tu contraseña?</button><p role="status"></p></form></section>';enhanceAccount(target);const f=document.querySelector('#login-account');if(tvLaunch)setupTvLogin(target,f);if(scriptLinkError){f.querySelector('[role=status]').textContent=scriptLinkError;scriptLinkError=''}f.querySelector('.account-forgot').onclick=()=>renderAccount('recovery');f.onsubmit=async e=>{e.preventDefault();await submitAccount(f,async d=>{const result=await accountRequest('/login',d);accountToken=result.token;storeAccountToken(accountToken);user=result.user;saved=[];progress=[];await loadAccount();refreshSessionView();if(user&&!user.guest)void sharedNvaSession?.share(prepareSharedSession,true);const modal=target.closest('dialog');if(modal?.dataset.loginLink)closeAccountModal(modal);else renderAccount()})};return}
  const backIcon='<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',logoutIcon='<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m10-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>',lockIcon='<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
@@ -1792,7 +1834,13 @@ function drawAccount(view="profile"){const target=document.querySelector(".accou
  if(user.managed&&view==='password')view='profile';
  if(view==='password'){target.innerHTML='<section class="page account-page account-password-view"><button class="account-back" type="button">'+backIcon+' Volver</button><h1>Cambiar contraseña</h1><form class="account-card" id="password-form"><label>Contraseña actual<input name="current" type="password" required autocomplete="current-password"></label><label>Nueva contraseña<input name="password" type="password" required autocomplete="new-password" maxlength="128"></label><label>Repetir nueva contraseña<input name="repeat" type="password" required autocomplete="new-password" maxlength="128"></label><button class="primary">Cambiar contraseña</button><p role="status"></p></form></section>';enhanceAccount(target);target.querySelector('.account-back').onclick=()=>renderAccount();const w=target.querySelector('#password-form');w.onsubmit=e=>{e.preventDefault();if(w.elements.password.value!==w.elements.repeat.value){w.querySelector('[role=status]').textContent='Las contraseñas nuevas no coinciden.';return}submitAccount(w,async d=>{await accountRequest('/password',{current:d.current,password:d.password});if(user)user.must_change_password=0;w.reset();renderAccount();const toast=document.querySelector('#toast');toast.textContent='Contraseña actualizada';toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2300)})};return}
  target.innerHTML='<section class="page account-page account-profile-view"><h1>Mi cuenta</h1><div class="account-identity"><span class="profile-bubble'+(user.role==='admin'?' admin-avatar':'')+'" style="'+esc(profileAvatarStyle(user))+'">'+esc(user.initial||user.display_name[0].toUpperCase())+'</span><div><h2>'+esc(user.display_name)+'</h2><p>@' +esc(user.username)+'</p></div><button type="button" class="account-notification-archive" title="Notificaciones" aria-label="Notificaciones">'+notificationBell+'</button></div><div class="account-card"><form id="profile-form"><fieldset><legend>Color de perfil</legend><div class="color-grid">'+profileColors.map((c,i)=>'<label class="color-choice" style="--swatch:'+c+'"><input type="radio" name="color" value="'+c+'" '+(c===avatarColor(user.color)?'checked':'')+' aria-label="'+["Gris","Rojo","Marrón","Naranja","Rosa","Lila","Azul oscuro","Azul claro","Turquesa","Verde oscuro","Verde claro","Amarillo"][i]+'"></label>').join('')+'</div></fieldset><button class="primary">Guardar color</button><p role="status"></p></form></div><button class="account-menu-action" id="account-password" type="button">'+lockIcon+'<span>Cambiar contraseña</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><button class="account-menu-action" id="account-logout" type="button">'+logoutIcon+'<span>Cerrar sesión</span></button></section>';
- if(!tvLaunch&&!user.guest)setupTvLogin(target);
+ if(!user.guest){
+  const devices=document.createElement('button');
+  devices.type='button';devices.className='account-menu-action';
+  devices.innerHTML='<svg viewBox="0 0 24 24"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="M5 20h8M9 16v4"/><rect x="15" y="9" width="7" height="12" rx="1"/></svg><span>Dispositivos vinculados</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+  devices.onclick=()=>renderAccount('devices');
+  target.querySelector('#account-logout').before(devices);
+ }
  target.querySelector('.account-notification-archive').onclick=()=>renderAccount('notifications');
  updateNotificationIndicators();
  if(user.managed||user.guest){
