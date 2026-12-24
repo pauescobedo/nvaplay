@@ -1685,6 +1685,7 @@ function openAccount(editRequested=false){let modal=document.querySelector("#acc
   heading.setAttribute('autofocus','');
  }
  modal.showModal();
+ if(tvLaunch)modal.querySelector(".tv-login-options button")?.focus({preventScroll:true});
  requestAnimationFrame(()=>modal.classList.add("account-visible"));
 }}
  const previewUpdates=tvLaunch&&!androidTvApp&&['localhost','127.0.0.1'].includes(location.hostname);
@@ -1713,9 +1714,72 @@ function renderAccount(view="profile"){
  const height=target.getBoundingClientRect().height;
  target.animate?.([{height:oldHeight+'px',opacity:.3,transform:'translateY(5px)'},{height:height+'px',opacity:1,transform:'translateY(0)'}],{duration:300,easing:'cubic-bezier(.16,1,.3,1)'});
 }
+function setupTvLogin(target,login){
+ const button=document.createElement('button');
+ button.type='button';
+ if(login){
+  const options=document.createElement('div');
+  options.className='tv-login-options';
+  button.textContent='Entrar con código';
+  const manual=document.createElement('button');
+  manual.type='button';
+  manual.textContent='Usar usuario y contraseña';
+  options.append(button,manual);
+  login.replaceWith(options);
+  if(target.closest('dialog[open]'))button.focus();
+  manual.onclick=()=>{
+   const back=document.createElement('button');
+   back.className='account-back';back.type='button';back.textContent='Volver';
+   back.onclick=()=>renderAccount();
+   login.append(back);
+   options.replaceWith(login);
+   login.elements.username.focus();
+  };
+  button.onclick=()=>{
+   target.innerHTML='<section class="page account-page"><h1>Entrar con código</h1><p>En el móvil, abre nvaplay.es e inicia sesión. En Mi cuenta, pulsa «Vincular televisión».</p><form class="account-card" id="login-account"><label>Código del móvil<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="11" pattern="[0-9 ]{9,11}" placeholder="000 000 000" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-back">Volver</button><p role="status"></p></form></section>';
+   const form=target.querySelector('form');
+   form.querySelector('.account-back').onclick=()=>renderAccount();
+   form.onsubmit=e=>{
+    e.preventDefault();
+    submitAccount(form,async data=>{
+     const {token}=await accountRequest('/tv/redeem',data);
+     if(!form.isConnected||!form.closest('dialog[open]')||!token)return;
+     accountToken=token;storeAccountToken(token);saved=[];progress=[];
+     await loadAccount(true);refreshSessionView();
+     if(!user)throw Error('No se pudo cargar la cuenta. Vuelve a intentarlo.');
+     closeAccountModal(target.closest('dialog'));
+    });
+   };
+   form.elements.code.focus();
+  };
+  return;
+ }
+ button.className='account-menu-action';
+ button.innerHTML='<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span>Vincular televisión</span>';
+ target.querySelector('#account-logout').before(button);
+ button.onclick=async()=>{
+  button.disabled=true;
+  const panel=document.createElement('div');
+  panel.className='tv-link-code';
+  panel.setAttribute('role','status');
+  panel.textContent='Generando código…';
+  button.nextElementSibling?.matches('.tv-link-code')&&button.nextElementSibling.remove();
+  button.after(panel);
+  const started=Date.now();
+  try{
+   const {code}=await accountRequest('/tv/code',{});
+   if(!/^\d{9}$/.test(code))throw Error('No se pudo generar el código.');
+   panel.innerHTML='En tu televisión, elige «Entrar con código».<strong></strong>Caduca en tres minutos. Úsalo solo en tu televisión y no lo compartas.';
+   panel.querySelector('strong').textContent=code.match(/.{3}/g).join(' ');
+   setTimeout(()=>panel.textContent='Código caducado. Pulsa Vincular televisión para generar otro.',Math.max(0,180000-Date.now()+started));
+   panel.scrollIntoView({block:'nearest'});
+  }catch(e){panel.textContent=e.message}
+  finally{button.disabled=false}
+ };
+}
 function drawAccount(view="profile"){const target=document.querySelector(".account-modal-body");if(!target)return;
  if(!user&&view==='recovery'){target.innerHTML='<section class="page account-page account-recovery-view"><button class="account-back" type="button"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg> Volver</button><h1>¿Has olvidado tu contraseña?</h1><p>Contacta con la administración de NVA Play para restablecer tu contraseña.</p></section>';target.querySelector('.account-back').onclick=()=>renderAccount('login');return}
- if(!user){target.innerHTML='<section class="page account-page"><h1>Inicia sesión con tu cuenta NVA</h1><form class="account-card" id="login-account"><label>Usuario<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-forgot">¿Has olvidado tu contraseña?</button><p role="status"></p></form></section>';enhanceAccount(target);const f=document.querySelector('#login-account');if(scriptLinkError){f.querySelector('[role=status]').textContent=scriptLinkError;scriptLinkError=''}f.querySelector('.account-forgot').onclick=()=>renderAccount('recovery');f.onsubmit=async e=>{e.preventDefault();await submitAccount(f,async d=>{const result=await accountRequest('/login',d);accountToken=result.token;storeAccountToken(accountToken);user=result.user;saved=[];progress=[];await loadAccount();refreshSessionView();if(user&&!user.guest)void sharedNvaSession?.share(prepareSharedSession,true);const modal=target.closest('dialog');if(modal?.dataset.loginLink)closeAccountModal(modal);else renderAccount()})};return}
+ if(!user){target.innerHTML='<section class="page account-page"><h1>Inicia sesión con tu cuenta NVA</h1><form class="account-card" id="login-account"><label>Usuario<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-forgot">¿Has olvidado tu contraseña?</button><p role="status"></p></form></section>';enhanceAccount(target);const f=document.querySelector('#login-account');if(tvLaunch)setupTvLogin(target,f);if(scriptLinkError){f.querySelector('[role=status]').textContent=scriptLinkError;scriptLinkError=''}f.querySelector('.account-forgot').onclick=()=>renderAccount('recovery');f.onsubmit=async e=>{e.preventDefault();await submitAccount(f,async d=>{const result=await accountRequest('/login',d);accountToken=result.token;storeAccountToken(accountToken);user=result.user;saved=[];progress=[];await loadAccount();refreshSessionView();if(user&&!user.guest)void sharedNvaSession?.share(prepareSharedSession,true);const modal=target.closest('dialog');if(modal?.dataset.loginLink)closeAccountModal(modal);else renderAccount()})};return}
  const backIcon='<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',logoutIcon='<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m10-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>',lockIcon='<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
  if(view==='notifications'){
   target.innerHTML='<section class="page account-page account-notifications"><button type="button" class="account-back">'+backIcon+' Volver</button><h1>Notificaciones</h1><p role="status"></p><ul></ul></section>';
@@ -1728,6 +1792,7 @@ function drawAccount(view="profile"){const target=document.querySelector(".accou
  if(user.managed&&view==='password')view='profile';
  if(view==='password'){target.innerHTML='<section class="page account-page account-password-view"><button class="account-back" type="button">'+backIcon+' Volver</button><h1>Cambiar contraseña</h1><form class="account-card" id="password-form"><label>Contraseña actual<input name="current" type="password" required autocomplete="current-password"></label><label>Nueva contraseña<input name="password" type="password" required autocomplete="new-password" maxlength="128"></label><label>Repetir nueva contraseña<input name="repeat" type="password" required autocomplete="new-password" maxlength="128"></label><button class="primary">Cambiar contraseña</button><p role="status"></p></form></section>';enhanceAccount(target);target.querySelector('.account-back').onclick=()=>renderAccount();const w=target.querySelector('#password-form');w.onsubmit=e=>{e.preventDefault();if(w.elements.password.value!==w.elements.repeat.value){w.querySelector('[role=status]').textContent='Las contraseñas nuevas no coinciden.';return}submitAccount(w,async d=>{await accountRequest('/password',{current:d.current,password:d.password});if(user)user.must_change_password=0;w.reset();renderAccount();const toast=document.querySelector('#toast');toast.textContent='Contraseña actualizada';toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2300)})};return}
  target.innerHTML='<section class="page account-page account-profile-view"><h1>Mi cuenta</h1><div class="account-identity"><span class="profile-bubble'+(user.role==='admin'?' admin-avatar':'')+'" style="'+esc(profileAvatarStyle(user))+'">'+esc(user.initial||user.display_name[0].toUpperCase())+'</span><div><h2>'+esc(user.display_name)+'</h2><p>@' +esc(user.username)+'</p></div><button type="button" class="account-notification-archive" title="Notificaciones" aria-label="Notificaciones">'+notificationBell+'</button></div><div class="account-card"><form id="profile-form"><fieldset><legend>Color de perfil</legend><div class="color-grid">'+profileColors.map((c,i)=>'<label class="color-choice" style="--swatch:'+c+'"><input type="radio" name="color" value="'+c+'" '+(c===avatarColor(user.color)?'checked':'')+' aria-label="'+["Gris","Rojo","Marrón","Naranja","Rosa","Lila","Azul oscuro","Azul claro","Turquesa","Verde oscuro","Verde claro","Amarillo"][i]+'"></label>').join('')+'</div></fieldset><button class="primary">Guardar color</button><p role="status"></p></form></div><button class="account-menu-action" id="account-password" type="button">'+lockIcon+'<span>Cambiar contraseña</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><button class="account-menu-action" id="account-logout" type="button">'+logoutIcon+'<span>Cerrar sesión</span></button></section>';
+ if(!tvLaunch&&!user.guest)setupTvLogin(target);
  target.querySelector('.account-notification-archive').onclick=()=>renderAccount('notifications');
  updateNotificationIndicators();
  if(user.managed||user.guest){

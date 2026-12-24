@@ -104,6 +104,12 @@
    menuOrigin=origin;
    return menuEntry(controls);
   };
+  if(header.contains(origin)){
+   const buttons=content.filter(item=>header.contains(item));
+   if(horizontal)return buttons[buttons.indexOf(origin)+horizontal]||(horizontal<0?openMenu():undefined);
+   if(vertical>0)return contentEntry(content)||content.find(item=>!header.contains(item));
+   return;
+  }
   const homeActions=origin.closest('.hero:not(.detail-hero) .hero-actions');
   const carousel=origin.closest('.hero-controls');
   if(horizontal===1&&homeActions){
@@ -214,6 +220,18 @@
   const seek=transport.querySelector('.watch-seek');
   const next=controls.find(element=>element.matches('.watch-next-toggle'));
   const premiere=controls.find(element=>element.matches('.premiere-live'));
+  const songs=controls.filter(item=>item.closest('.watch-chapter-control'));
+  if(songs.includes(control)){
+   if(horizontal)focusControl(songs[songs.indexOf(control)+horizontal]);
+   if(vertical){
+    if(songs[0].getAttribute('aria-expanded')==='true')songs[0].click();
+    focusControl(vertical>0?play:controls.find(item=>item.matches('.watch-back')));
+   }
+   return true;
+  }
+  if(vertical<0&&songs.length&&(control===play||control===seek)){
+   focusControl(songs[0]);return true;
+  }
   if(control===premiere&&vertical>0){focusControl(seek);return true}
   if(control===seek){
    if(vertical<0&&premiere){focusControl(premiere);return true}
@@ -231,6 +249,10 @@
   return true;
  }
  function defaultFocus(root,controls){
+  if(root.id==='account-modal'){
+   const first=controls.find(item=>item.matches('.tv-login-options button,#login-account input,.account-menu-action'));
+   if(first)return first;
+  }
   if(root.classList.contains('watch-page')){
    const play=controls.find(button=>button.matches('[data-control="play"]'));
    if(play)return play;
@@ -252,6 +274,8 @@
   if(accountBack){accountBack.click();return}
   const stage=root.matches('.watch-page:not(.watch-pending)')?root.querySelector('.watch-stage:has(.watch-seek)'):null;
   if(stage){
+   const songs=stage.querySelector('.watch-chapter-toggle[aria-expanded="true"]');
+   if(songs){songs.click();focusControl(songs);return}
    const now=performance.now();
    if(backPlayer===stage&&now-backPressedAt<=900){
     backPlayer=null;
@@ -347,6 +371,10 @@
    return;
   }
   if(current?.matches('select,textarea,[contenteditable="true"]'))return;
+  if(editing&&event.key==='ArrowRight'&&current.matches('#login-account [name=password]')&&current.selectionStart===current.value.length){
+   const toggle=current.closest('.password-wrap')?.querySelector('.password-toggle');
+   if(toggle){event.preventDefault();event.stopImmediatePropagation();focusControl(toggle);return}
+  }
   if(editing&&!['ArrowUp','ArrowDown'].includes(event.key))return;
   if((event.key==='Accept'||event.key==='Enter')&&current?.matches('#program-guide-scroll')){
    event.preventDefault();
@@ -369,6 +397,17 @@
    return;
   }
   const available=visibleControls(root);
+  const login=root.querySelector('#login-account,.tv-login-options');
+  if(login&&root.id==='account-modal'){
+   const fields=available.filter(item=>login.contains(item)&&!item.matches('.password-toggle'));
+   const password=login.querySelector('[name=password]');
+   const origin=current?.matches('.password-toggle')?password:current;
+   if(direction[1]){
+    const position=fields.indexOf(origin);
+    focusControl(position<0?fields[0]:fields[position+direction[1]]||(direction[1]<0?root.querySelector('.account-close'):null));
+   }else if(current?.matches('.password-toggle')&&direction[0]<0)focusControl(password);
+   return;
+  }
   if(root===document.body&&current?.matches('.live-stage')){
    const target=direction[0]<0?menuEntry(available):
     direction[1]>0?available.find(element=>element.matches('#program-guide-scroll')):null;
@@ -376,6 +415,10 @@
    return;
   }
   if(root===document.body&&liveArrow(current,direction,available))return;
+  if(current?.matches('.watch-back')&&direction[1]>0){
+   focusControl(available.find(item=>item.matches('.watch-chapter-toggle'))||available.find(item=>item.matches('.watch-controls [data-control="play"]')));
+   return;
+  }
   if(current?.matches('.watch-next-toggle')&&direction[1]<0){
    focusControl(available.find(element=>element.matches('.watch-controls [data-control="play"]')));
    return;
