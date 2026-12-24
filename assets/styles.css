@@ -1342,3 +1342,9 @@ html.live-inline-open body>header,html.live-inline-open body>nav.mobile-bottom-n
 .device-list span{color:var(--yellow);font-weight:600}
 .device-list button{color:#fff;background:#ffffff10;border:none;border-radius:8px;padding:10px 14px;font:600 16px Barlow,sans-serif}
 .device-list button:is(:hover,:focus-visible){color:var(--yellow);outline:none}
+
+.device-list form{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.device-list form input{flex:1 1 100%;min-width:0;color:white;background:#ffffff0b;border:1px solid #ffffff36;border-radius:8px;padding:12px;font:inherit}
+.device-list form button[type=submit]{color:var(--yellow)}
+:root:not(.tv-mode) body>header .account:focus:not(:focus-visible),:root:not(.tv-mode) body:has(#account-modal[open]) header .account:focus{outline:none;box-shadow:none}
+:root:not(.tv-mode) body>header .account:focus-visible{outline:2px solid white;outline-offset:6px}

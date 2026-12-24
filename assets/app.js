@@ -1669,7 +1669,23 @@ async function handleNotification(event){
   if(currentInbox()===state){state.error=error.message;drawInbox()}
  }finally{state.saving=false;button.disabled=false}
 }
+function sessionDevice(){
+ const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const installed=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches;
+ const mode=tvLaunch?'tv':(mobile?'mobile':'desktop')+(installed?'app':'web');
+ const key='nva-install-'+mode;
+ let installation;
+ try{
+  installation=localStorage.getItem(key);
+  if(!/^[a-f0-9]{32}$/.test(installation||'')){
+   installation=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+   localStorage.setItem(key,installation);
+  }
+ }catch{}
+ return {mode,installation};
+}
 async function accountRequest(path='',data,timeout=20000){const requestToken=accountToken;
+ if(data&&['/login','/tv/redeem','/script-link','/sso/redeem'].includes(path))data={...data,...sessionDevice()};
  const r=await fetchApi('/api/account'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+requestToken,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,keepalive:path==='/progress'&&!!data,cache:'no-store',signal:requestTimeout(timeout)});
  const j=await r.json();if(!r.ok){if(r.status===401&&path!='/login'&&requestToken===accountToken){user=null;saved=[];progress=[];accountToken='';storeAccountToken('');refreshSessionView()}const error=Error(j.error||'Cuenta no disponible');error.hasAlternate=j.hasAlternate;throw error}return j;
 }
@@ -1804,6 +1820,31 @@ async function showDevices(target){
    row.innerHTML='<div><strong>'+esc(device.name)+'</strong><small>Inicio de sesión el '+esc(date)+'</small></div>'+(device.current?'<span>Este dispositivo</span>':'<button type="button">Cerrar sesión</button>');
    list.append(row);
    const close=row.querySelector('button');
+   if(device.label)row.querySelector('small').before(Object.assign(document.createElement('small'),{textContent:device.kind}));
+   if(device.current){
+    const rename=document.createElement('button');
+    rename.type='button';rename.textContent='Cambiar nombre';
+    row.append(rename);
+    rename.onclick=()=>{
+     const form=document.createElement('form');
+     form.innerHTML='<input aria-label="Nombre de esta sesión" maxlength="40" autocomplete="off"><button type="submit">Guardar</button><button type="button">Cancelar</button><small role="status"></small>';
+     const input=form.querySelector('input');
+     input.placeholder=device.kind;input.value=device.label||'';
+     rename.replaceWith(form);input.focus();
+     form.querySelector('[type=button]').onclick=()=>{form.replaceWith(rename);rename.focus()};
+     form.onsubmit=async e=>{
+      e.preventDefault();
+      const save=form.querySelector('[type=submit]');
+      save.disabled=true;
+      try{
+       const result=await accountRequest('/devices',{action:'rename',label:input.value});
+       if(typeof result.label!=='string')throw Error('No se pudo guardar el nombre.');
+       if(form.isConnected)renderAccount('devices');
+      }catch(error){form.querySelector('small').textContent=error.message;save.disabled=false}
+     };
+    };
+    continue;
+   }
    if(!close)continue;
    close.onclick=async()=>{
     if(!await confirmActivity('¿Cerrar sesión en '+device.name+'?','La sesión iniciada el '+date+' perderá el acceso a NVA Play.','Cerrar sesión'))return;
