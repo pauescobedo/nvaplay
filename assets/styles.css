@@ -1348,3 +1348,9 @@ html.live-inline-open body>header,html.live-inline-open body>nav.mobile-bottom-n
 .device-list form button[type=submit]{color:var(--yellow)}
 :root:not(.tv-mode) body>header .account:focus:not(:focus-visible),:root:not(.tv-mode) body:has(#account-modal[open]) header .account:focus{outline:none;box-shadow:none}
 :root:not(.tv-mode) body>header .account:focus-visible{outline:2px solid white;outline-offset:6px}
+
+#account-modal .account-return{width:34px;height:34px;justify-content:center;margin-left:-6px;color:white}
+#account-modal .account-return svg{width:23px;height:23px}
+#account-modal .device-pencil{vertical-align:middle;padding:6px;margin:-5px 0 -5px 4px;background:none;border:0;color:#ccc;line-height:0}
+#account-modal :is(.device-pencil,.account-return):is(:hover,:focus-visible){color:var(--yellow)}
+#account-modal .device-list strong{overflow-wrap:anywhere}

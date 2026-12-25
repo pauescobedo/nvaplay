@@ -8,7 +8,7 @@ const tvLaunch=new URLSearchParams(location.search).get('tv')==='1';
 const homeScreenLaunch=!tvLaunch&&(navigator.standalone===true||
  (mobileNavigation.matches&&matchMedia('(display-mode: standalone)').matches));
 const androidTvApp=tvLaunch&&navigator.userAgent.includes('NVAPlayTV/');
-const rememberAccount=androidTvApp||(!tvLaunch&&(homeScreenLaunch||(mobileNavigation.matches&&navigator.maxTouchPoints>0)));
+const rememberAccount=androidTvApp||(!tvLaunch&&matchMedia('(display-mode: standalone)').matches)||(!tvLaunch&&(homeScreenLaunch||(mobileNavigation.matches&&navigator.maxTouchPoints>0)));
 const pageReload=performance.getEntriesByType('navigation')[0]?.type==='reload';
 if(homeScreenLaunch&&!pageReload&&Object.values(paths).includes(location.hash.slice(1))&&location.hash!=='#/'){
  history.replaceState(history.state,'','#/');
@@ -1805,8 +1805,9 @@ function setupTvLogin(target,login){
   }catch(e){panel.textContent=e.message;panel.dataset.failed='1'}
  };
 }
+const accountReturn='<button class="account-back account-return" type="button" aria-label="Volver a Mi cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>';
 async function showDevices(target){
- target.innerHTML='<section class="page account-page"><button class="account-back" type="button">‹ Volver</button><h1>Dispositivos vinculados</h1><div class="device-list" aria-live="polite">Cargando sesiones…</div></section>';
+ target.innerHTML='<section class="page account-page">'+accountReturn+'<h1>Dispositivos vinculados</h1><div class="device-list" aria-live="polite">Cargando sesiones…</div></section>';
  const list=target.querySelector('.device-list'),back=target.querySelector('.account-back');
  back.onclick=()=>renderAccount();
  if(tvLaunch)back.focus();else setupTvLogin(target);
@@ -1823,15 +1824,17 @@ async function showDevices(target){
    if(device.label)row.querySelector('small').before(Object.assign(document.createElement('small'),{textContent:device.kind}));
    if(device.current){
     const rename=document.createElement('button');
-    rename.type='button';rename.textContent='Cambiar nombre';
-    row.append(rename);
+    rename.type='button';rename.className='device-pencil';
+    rename.setAttribute('aria-label','Cambiar nombre de esta sesión');
+    rename.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L21 6a2.83 2.83 0 0 0-4-4L4 15z"/></svg>';
+    row.querySelector('strong').append(rename);
     rename.onclick=()=>{
      const form=document.createElement('form');
      form.innerHTML='<input aria-label="Nombre de esta sesión" maxlength="40" autocomplete="off"><button type="submit">Guardar</button><button type="button">Cancelar</button><small role="status"></small>';
      const input=form.querySelector('input');
      input.placeholder=device.kind;input.value=device.label||'';
-     rename.replaceWith(form);input.focus();
-     form.querySelector('[type=button]').onclick=()=>{form.replaceWith(rename);rename.focus()};
+     rename.hidden=true;row.append(form);input.focus();
+     form.querySelector('[type=button]').onclick=()=>{form.remove();rename.hidden=false;rename.focus()};
      form.onsubmit=async e=>{
       e.preventDefault();
       const save=form.querySelector('[type=submit]');
@@ -1865,7 +1868,7 @@ function drawAccount(view="profile"){const target=document.querySelector(".accou
  if(!user){target.innerHTML='<section class="page account-page"><h1>Inicia sesión con tu cuenta NVA</h1><form class="account-card" id="login-account"><label>Usuario<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><button class="primary">Iniciar sesión</button><button type="button" class="account-forgot">¿Has olvidado tu contraseña?</button><p role="status"></p></form></section>';enhanceAccount(target);const f=document.querySelector('#login-account');if(tvLaunch)setupTvLogin(target,f);if(scriptLinkError){f.querySelector('[role=status]').textContent=scriptLinkError;scriptLinkError=''}f.querySelector('.account-forgot').onclick=()=>renderAccount('recovery');f.onsubmit=async e=>{e.preventDefault();await submitAccount(f,async d=>{const result=await accountRequest('/login',d);accountToken=result.token;storeAccountToken(accountToken);user=result.user;saved=[];progress=[];await loadAccount();refreshSessionView();if(user&&!user.guest)void sharedNvaSession?.share(prepareSharedSession,true);const modal=target.closest('dialog');if(modal?.dataset.loginLink)closeAccountModal(modal);else renderAccount()})};return}
  const backIcon='<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',logoutIcon='<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m10-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>',lockIcon='<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
  if(view==='notifications'){
-  target.innerHTML='<section class="page account-page account-notifications"><button type="button" class="account-back">'+backIcon+' Volver</button><h1>Notificaciones</h1><p role="status"></p><ul></ul></section>';
+  target.innerHTML='<section class="page account-page account-notifications">'+accountReturn+'<h1>Notificaciones</h1><p role="status"></p><ul></ul></section>';
   target.querySelector('.account-back').onclick=()=>renderAccount();
   target.querySelector('ul').onclick=handleNotification;
   drawInbox();
