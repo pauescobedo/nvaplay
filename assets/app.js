@@ -1816,6 +1816,8 @@ async function showDevices(target){
   if(!list.isConnected)return;
   list.textContent='';
   for(const device of devices){
+   device.kind=device.kind.replace(/ · (.+)$/, ' ($1)');
+   device.name=device.label||device.kind;
    const row=document.createElement('div');
    const date=new Date(device.created.replace(' ','T')+'Z').toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'});
    row.innerHTML='<div><strong>'+esc(device.name)+'</strong><small>Inicio de sesión el '+esc(date)+'</small></div>'+(device.current?'<span>Este dispositivo</span>':'<button type="button">Cerrar sesión</button>');
