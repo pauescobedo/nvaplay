@@ -1359,3 +1359,11 @@ html.live-inline-open body>header,html.live-inline-open body>nav.mobile-bottom-n
 :root[data-pointer-focus]:not(.tv-mode) body :is(button,a,select,[role="button"],[tabindex]):not(input,textarea,[contenteditable]):focus{
  outline:none;
 }
+
+#account-modal.has-account-return{padding-top:68px}
+#account-modal.has-account-return>.account-close,#account-modal>.account-return{
+ position:absolute;top:19px;width:36px;height:36px;display:grid;place-items:center;margin:0;padding:0;z-index:20
+}
+#account-modal.has-account-return>.account-close{right:19px}
+#account-modal>.account-return{left:19px}
+#account-modal.has-account-return .account-page>h1{margin-right:0}

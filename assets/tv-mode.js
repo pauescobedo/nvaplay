@@ -397,6 +397,9 @@
    return;
   }
   const available=visibleControls(root);
+  if(root.id==='account-modal'&&direction[0]&&current?.matches('.account-return,.account-close')){
+   focusControl(root.querySelector(direction[0]>0?'.account-close':'.account-return'));return;
+  }
   const login=root.querySelector('#login-account,.tv-login-options');
   if(login&&root.id==='account-modal'){
    const fields=available.filter(item=>login.contains(item)&&!item.matches('.password-toggle'));
@@ -404,7 +407,7 @@
    const origin=current?.matches('.password-toggle')?password:current;
    if(direction[1]){
     const position=fields.indexOf(origin);
-    focusControl(position<0?fields[0]:fields[position+direction[1]]||(direction[1]<0?root.querySelector('.account-close'):null));
+    focusControl(position<0?fields[0]:fields[position+direction[1]]||(direction[1]<0?root.querySelector('.account-return')||root.querySelector('.account-close'):null));
    }else if(current?.matches('.password-toggle')&&direction[0]<0)focusControl(password);
    return;
   }
