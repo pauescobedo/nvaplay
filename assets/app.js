@@ -150,6 +150,7 @@ function hasResumePosition(p,duration=p?.duration){return !!p&&!p.hidden&&!p.fin
 function resumeFor(t){const p=t.hasVideo?progress.find(p=>p.title===t.id&&!p.episode):readEpisodeProgress(t);return hasResumePosition(p)?p:null}
 function remainingLabel(p){const m=Math.ceil((p.duration-p.time)/60);return m>=60?'Quedan '+Math.floor(m/60)+' h'+(m%60?' '+m%60+' min.':''):(m===1?'Queda 1 min.':'Quedan '+m+' min.')}
 const watchPlayIcon='<svg class="watch-action-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg>';
+const loginHint='<button type="button" class="primary login-hint" data-hero-login><span>Inicia sesión</span> para ver este contenido</button>';
 function watchButton(t){const p=resumeFor(t);return '<div class="watch-action-group"><button class="primary'+(p?' resume-watch':'')+'" data-watch="'+esc(t.id)+'">'+watchPlayIcon+(p?'Seguir viendo':'Ver ahora')+'</button>'+(p?'<span class="resume-remaining">'+esc(remainingLabel(p))+'</span>':'')+'</div>'}
 let carouselPaused=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let carouselElapsed=0;
@@ -165,7 +166,7 @@ function productionBack(t){
  const href=from?publicHash(from):'#'+(paths[t.category]||'/');
  return '<a class="production-back" href="'+esc(href)+'" aria-label="Volver"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>';
 }
-function hero(t,detail=false){const hasOwnArt=[t.art?.backdrop,t.art?.poster].some(url=>/^https:\/\//.test(url||''));const art=detail||hasOwnArt||artworkTheme(t)==='three-of-a-kind'?new URL(artPath(t),document.baseURI).href:'';const background=art?'<div class="hero-art"><img src="'+esc(art)+'" alt="" draggable="false" fetchpriority="high"></div>':'';return '<section class="hero '+(detail?'detail-hero':'')+'">'+background+(detail?productionBack(t):'')+'<div class="hero-inner"><span class="eyebrow">'+(t.upcoming?'PRÓXIMAMENTE':'')+'</span><h1>'+esc(t.title)+'</h1><div class="meta">'+metadata(t)+'</div><p class="hero-description">'+esc(t.description)+'</p>'+premiereCountdown(t.premiere_at,t.hide_countdown,t.coverText)+'<div class="hero-actions">'+(detail?(canPlay(t)&&(t.id!=='summer-sound-4'||t.hasVideo)?watchButton(t):'')+(canTrailer(t)&&t.hasTrailer?'<button class="secondary" data-trailer="'+t.id+'">'+('Ver '+promoLabel(t).toLowerCase())+'</button>':'')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de tu lista':'Añadir a tu lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>':((canPlay(t)?watchButton(t):!user&&!t.upcoming?'<button class="primary" data-hero-login>'+watchPlayIcon+'Ver ahora</button>':'<a class="primary" href="'+titleHash(t.id)+'">Más información</a>')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de mi lista':'Añadir a mi lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>'))+'</div></div>'+(!detail?'<div class="hero-controls"><button data-slide="'+((slide+featured.length-1)%featured.length)+'" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>'+(featured.length>1?carouselPlaybackButton():'')+featured.map((x,i)=>'<button class="dot '+(i===slide?'selected':'')+'" data-slide="'+i+'" aria-label="Destacado '+(i+1)+'"></button>').join("")+'<button data-slide="'+((slide+1)%featured.length)+'" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>':'')+'</section>'}
+function hero(t,detail=false){const hasOwnArt=[t.art?.backdrop,t.art?.poster].some(url=>/^https:\/\//.test(url||''));const art=detail||hasOwnArt||artworkTheme(t)==='three-of-a-kind'?new URL(artPath(t),document.baseURI).href:'';const background=art?'<div class="hero-art"><img src="'+esc(art)+'" alt="" draggable="false" fetchpriority="high"></div>':'';return '<section class="hero '+(detail?'detail-hero':'')+'">'+background+(detail?productionBack(t):'')+'<div class="hero-inner"><span class="eyebrow">'+(t.upcoming?'PRÓXIMAMENTE':'')+'</span><h1>'+esc(t.title)+'</h1><div class="meta">'+metadata(t)+'</div><p class="hero-description">'+esc(t.description)+'</p>'+premiereCountdown(t.premiere_at,t.hide_countdown,t.coverText)+'<div class="hero-actions">'+(detail?(!user&&!t.upcoming?loginHint:canPlay(t)&&(t.id!=='summer-sound-4'||t.hasVideo)?watchButton(t):'')+(canTrailer(t)&&t.hasTrailer?'<button class="secondary" data-trailer="'+t.id+'">'+('Ver '+promoLabel(t).toLowerCase())+'</button>':'')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de tu lista':'Añadir a tu lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>':((!user&&!t.upcoming?loginHint:canPlay(t)?watchButton(t):'<a class="primary" href="'+titleHash(t.id)+'">Más información</a>')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de mi lista':'Añadir a mi lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>'))+'</div></div>'+(!detail?'<div class="hero-controls"><button data-slide="'+((slide+featured.length-1)%featured.length)+'" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>'+(featured.length>1?carouselPlaybackButton():'')+featured.map((x,i)=>'<button class="dot '+(i===slide?'selected':'')+'" data-slide="'+i+'" aria-label="Destacado '+(i+1)+'"></button>').join("")+'<button data-slide="'+((slide+1)%featured.length)+'" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>':'')+'</section>'}
 const mobileHeroDescription=matchMedia('(max-width:700px)');
 let currentDescription,layoutDescription,descriptionWidth;
 const descriptionResize=new ResizeObserver(([entry])=>{
@@ -305,7 +306,7 @@ function episodeTitleMarkup(e,t){
  return '<span class="episode-public-title"><span class="episode-public-number">'+esc(episodeNumberLabel(e,t))+
   '</span><span class="episode-public-separator"> - </span><span>'+esc(episodeName(e))+'</span></span>';
 }
-function episodeCards(t){const episodes=t.episodeDetails?.length?t.episodeDetails:(t.episodes||[]).map((title,i)=>({title,number:i+1}));let lastWeek=0;return episodes.map((e,index)=>{const week=[5,11,18,23].filter(end=>Number(e.number)>end).length+1;const heading=t.id==='summer-sound-4'&&week!==lastWeek?'<h2 class="episode-group">Actuaciones Semana '+week+'</h2>':'';lastWeek=week;const playable=canPlay(t)&&e.hasVideo;const highlighted=!!e.featured||/^[✪★☆⭐🌟]+\s*/u.test(e.title||"");return heading+'<article class="episode-public" id="episode-'+esc(e.id)+'"><button type="button" class="episode-public-art" '+(e.premiere_at?'disabled':playable?'data-episode="'+esc(e.id)+'" data-title="'+esc(t.id)+'"':!user&&!t.publicPlayback&&!t.upcoming?'data-hero-login':'data-episode-unavailable')+' aria-label="Ver: '+esc(episodeLabel(e,t))+'">'+(e.backdrop&&/^https?:\/\//.test(e.backdrop)?'<img src="'+esc(e.backdrop)+'" alt="" loading="lazy">':'<span class="episode-placeholder">'+svgIcon('series')+'</span>')+(playable?'<span class="episode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg></span>':'')+'</button><div class="episode-public-copy">'+'<h3>'+(highlighted?'<span class="episode-title-star" role="img" aria-label="Destacado">★</span>':'')+episodeTitleMarkup(e,t)+'</h3><div class="episode-public-description">'+episodeDescription(e,index)+premiereCountdown(e.premiere_at,e.hide_countdown)+'</div>'+(e.duration?'<small class="episode-duration">'+esc(minutesLabel(e.duration))+'</small>':'')+'</div></article>'}).join('')}
+function episodeCards(t){const episodes=t.episodeDetails?.length?t.episodeDetails:(t.episodes||[]).map((title,i)=>({title,number:i+1}));let lastWeek=0;return episodes.map((e,index)=>{const week=[5,11,18,23].filter(end=>Number(e.number)>end).length+1;const heading=t.id==='summer-sound-4'&&week!==lastWeek?'<h2 class="episode-group">Actuaciones Semana '+week+'</h2>':'';lastWeek=week;const playable=!!user&&canPlay(t)&&e.hasVideo;const highlighted=!!e.featured||/^[✪★☆⭐🌟]+\s*/u.test(e.title||"");return heading+'<article class="episode-public" id="episode-'+esc(e.id)+'"><button type="button" class="episode-public-art" '+(e.premiere_at?'disabled':playable?'data-episode="'+esc(e.id)+'" data-title="'+esc(t.id)+'"':!user&&!t.upcoming?'data-hero-login':'data-episode-unavailable')+' aria-label="Ver: '+esc(episodeLabel(e,t))+'">'+(e.backdrop&&/^https?:\/\//.test(e.backdrop)?'<img src="'+esc(e.backdrop)+'" alt="" loading="lazy">':'<span class="episode-placeholder">'+svgIcon('series')+'</span>')+(playable?'<span class="episode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg></span>':'')+'</button><div class="episode-public-copy">'+'<h3>'+(highlighted?'<span class="episode-title-star" role="img" aria-label="Destacado">★</span>':'')+episodeTitleMarkup(e,t)+'</h3><div class="episode-public-description">'+episodeDescription(e,index)+premiereCountdown(e.premiere_at,e.hide_countdown)+'</div>'+(e.duration?'<small class="episode-duration">'+esc(minutesLabel(e.duration))+'</small>':'')+'</div></article>'}).join('')}
 
 function episodeDescription(episode,index){
  if(!episode.description?.trim())return '';
@@ -1771,25 +1772,35 @@ function setupTvLogin(target,login){
    login.elements.username.focus();
   };
   button.onclick=()=>{
-   target.innerHTML='<section class="page account-page"><h1>Entrar con código</h1><p>En el móvil, abre nvaplay.es e inicia sesión. En Mi cuenta → Dispositivos vinculados, pulsa «Vincular televisión».</p><form class="account-card" id="login-account"><label>Código del móvil<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9]{3}-?[0-9]{3}" placeholder="000-000" required></label><button class="primary">Iniciar sesión</button>'+accountReturn+'<p role="status"></p></form></section>';
-   const form=target.querySelector('form');
-   form.querySelector('.account-back').onclick=()=>renderAccount();alignAccountReturn(target);
-   form.onsubmit=e=>{
-    e.preventDefault();
-    submitAccount(form,async data=>{
-     const {token}=await accountRequest('/tv/redeem',data);
-     if(!form.isConnected||!form.closest('dialog[open]')||!token)return;
-     accountToken=token;storeAccountToken(token);saved=[];progress=[];
-     await loadAccount(true);refreshSessionView();
-     if(!user)throw Error('No se pudo cargar la cuenta. Vuelve a intentarlo.');
-     closeAccountModal(target.closest('dialog'));
-    });
-   };
-   form.elements.code.oninput=({target})=>{
-    const digits=target.value.replace(/\D/g,'').slice(0,6);
-    target.value=digits.length>3?digits.slice(0,3)+'-'+digits.slice(3):digits;
-   };
-   form.elements.code.focus();
+   target.innerHTML='<section class="page account-page tv-pair-page">'+accountReturn+'<h1>Entrar con código</h1><ol><li>Abre <b>nvaplay.es</b> en el móvil o el ordenador e inicia sesión.</li><li>En <b>Mi cuenta</b>, abre <b>Dispositivos vinculados</b> y elige <b>Vincular televisión</b>.</li><li>Introduce este código y pulsa <b>Vincular</b>.</li></ol><div class="tv-link-code" role="status">Generando código…</div><button class="secondary" hidden>Nuevo código</button></section>';
+   const panel=target.querySelector('.tv-link-code'),retry=target.querySelector('.secondary'),back=target.querySelector('.account-back');
+   back.onclick=()=>renderAccount();
+   alignAccountReturn(target);back.focus();
+   retry.onclick=button.onclick;
+   const active=()=>panel.isConnected&&panel.closest('dialog[open]:not([data-closing])')&&!user;
+   const fail=message=>{if(active()){panel.textContent=message;retry.hidden=false;retry.focus()}};
+   const end=Date.now()+180000;
+   accountRequest('/tv/start',{}).then(({code,secret})=>{
+    if(!active())return;
+    if(!/^\d{6}$/.test(code)||!secret)return fail('No se pudo generar el código.');
+    panel.innerHTML='<strong>'+code.slice(0,3)+'-'+code.slice(3)+'</strong>Válido durante 3 minutos. La sesión se abrirá automáticamente.';
+    async function check(){
+     if(!active())return;
+     if(Date.now()>=end)return fail('El código ha caducado.');
+     if(document.hidden)return setTimeout(check,5000);
+     try{
+      const result=await accountRequest('/tv/redeem',{code,secret},8000);
+      if(!active())return;
+      if(result.pending)return setTimeout(check,5000);
+      if(!result.token)return fail('Solicita un nuevo código.');
+      accountToken=result.token;storeAccountToken(accountToken);saved=[];progress=[];
+      await loadAccount(true);refreshSessionView();
+      if(user&&panel.isConnected)closeAccountModal(target.closest('dialog'));
+      else fail('No se pudo cargar la cuenta.');
+     }catch(e){if(e.name==='TimeoutError'||e.name==='TypeError')return setTimeout(check,5000);fail(e.message)}
+    }
+    setTimeout(check,5000);
+   }).catch(e=>fail(e.message));
   };
   return;
  }
@@ -1799,25 +1810,32 @@ function setupTvLogin(target,login){
  button.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
  button.setAttribute('aria-expanded','false');
  button.setAttribute('aria-controls','tv-code-panel');
- const panel=document.createElement('div');
+ const panel=document.createElement('form');
  panel.id='tv-code-panel';panel.className='tv-link-code';panel.hidden=true;
- panel.setAttribute('role','status');
+ panel.innerHTML='<label>Código de la televisión<input name="code" inputmode="numeric" maxlength="7" placeholder="000-000" autocomplete="off" required></label><small>En tu tele, abre NVA Play y elige «Entrar con código». Vincula solo una pantalla de confianza.</small><button class="primary" type="submit">Vincular</button><span role="status"></span>';
  button.after(panel);
- button.onclick=async()=>{
+ const input=panel.elements.code,status=panel.querySelector('[role=status]'),submit=panel.querySelector('button');
+ button.onclick=()=>{
   panel.hidden=!panel.hidden;
   button.setAttribute('aria-expanded',String(!panel.hidden));
-  if(panel.hidden&&panel.dataset.failed){panel.textContent='';delete panel.dataset.failed}
-  if(panel.hidden||panel.textContent)return;
-  panel.textContent='Generando código…';
-  const started=Date.now();
+  if(!panel.hidden){input.focus();panel.scrollIntoView({block:'nearest'})}
+ };
+ input.oninput=()=>{
+  const digits=input.value.replace(/\D/g,'').slice(0,6);
+  input.value=digits.length>3?digits.slice(0,3)+'-'+digits.slice(3):digits;
+  status.textContent='';
+ };
+ panel.onsubmit=async event=>{
+  event.preventDefault();
+  if(submit.disabled)return;
+  if(!/^\d{3}-?\d{3}$/.test(input.value)){status.textContent='Introduce las seis cifras.';return}
+  submit.disabled=true;
   try{
-   const {code}=await accountRequest('/tv/code',{});
-   if(!/^\d{6}$/.test(code))throw Error('No se pudo generar el código.');
-   panel.innerHTML='En tu televisión, elige «Entrar con código».<strong></strong>Caduca en tres minutos. Úsalo solo en tu televisión y no lo compartas.';
-   panel.querySelector('strong').textContent=code.match(/.{3}/g).join('-');
-   setTimeout(()=>{panel.textContent='';panel.hidden=true;button.setAttribute('aria-expanded','false')},Math.max(0,180000-Date.now()+started));
-   panel.scrollIntoView({block:'nearest'});
-  }catch(e){panel.textContent=e.message;panel.dataset.failed='1'}
+   await accountRequest('/tv/approve',{code:input.value});
+   input.value='';status.textContent='Código confirmado. Espera unos segundos en la televisión.';
+   setTimeout(()=>{if(panel.isConnected&&!panel.hidden&&!input.value)renderAccount('devices')},8000);
+  }catch(e){status.textContent=e.message}
+  finally{submit.disabled=false}
  };
 }
 const accountReturn='<button class="account-back account-return" type="button" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>';

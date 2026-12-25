@@ -1367,3 +1367,16 @@ html.live-inline-open body>header,html.live-inline-open body>nav.mobile-bottom-n
 #account-modal.has-account-return>.account-close{right:19px}
 #account-modal>.account-return{left:19px}
 #account-modal.has-account-return .account-page>h1{margin-right:0}
+
+.hero .hero-actions button.primary.login-hint,.hero-actions button.primary.login-hint{background:none;color:#eee;border:none;box-shadow:none;padding:6px 0;font:500 16px/1.4 Barlow,sans-serif;display:block;text-align:left;white-space:normal;min-width:0}
+.hero-actions .login-hint span{color:var(--yellow);font-weight:700}
+.tv-mode .hero-actions button.login-hint:focus span,.login-hint:hover span{text-decoration:underline}
+#tv-code-panel:not([hidden]){display:grid;gap:12px}
+#tv-code-panel input{display:block;width:100%;margin-top:8px;box-sizing:border-box;padding:10px;background:#11141a;color:white;border:1px solid #ffffff36;border-radius:8px;font-size:23px;text-align:center;letter-spacing:3px}
+#tv-code-panel small{font-size:15px;color:#ccc}
+#tv-code-panel [role=status]:empty{display:none}
+#account-modal:has(.tv-pair-page){width:min(620px,92vw)}
+.tv-pair-page ol{margin:0;padding-left:23px;font-size:18px;line-height:1.45}
+.tv-pair-page li+li{margin-top:10px}
+.tv-pair-page .tv-link-code strong{font-size:40px}
+.tv-pair-page button[hidden]{display:none}
