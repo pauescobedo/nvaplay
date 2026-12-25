@@ -904,10 +904,14 @@ function progressGroupEntries(key,history){
  return progressEntries(history).filter(({t,p})=>p.episode&&progressGroupKey(t,history)===key);
 }
 document.addEventListener('pointerdown',event=>{
+ document.documentElement.setAttribute('data-pointer-focus','');
  if(event.pointerType==='mouse')document.documentElement.setAttribute('data-activity-pointer','');
 },{capture:true,passive:true});
 document.addEventListener('keydown',event=>{
- if(!['Alt','Control','Meta','Shift'].includes(event.key))document.documentElement.removeAttribute('data-activity-pointer');
+ if(!['Alt','Control','Meta','Shift'].includes(event.key)){
+  document.documentElement.removeAttribute('data-pointer-focus');
+  document.documentElement.removeAttribute('data-activity-pointer');
+ }
 },{capture:true});
 function isActivityPointer(){
  const root=document.documentElement;

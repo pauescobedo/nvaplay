@@ -1354,3 +1354,8 @@ html.live-inline-open body>header,html.live-inline-open body>nav.mobile-bottom-n
 #account-modal .device-pencil{vertical-align:middle;padding:6px;margin:-5px 0 -5px 4px;background:none;border:0;color:#ccc;line-height:0}
 #account-modal :is(.device-pencil,.account-return):is(:hover,:focus-visible){color:var(--yellow)}
 #account-modal .device-list strong{overflow-wrap:anywhere}
+
+/* El navegador puede devolver el foco al botón que abrió el diálogo. */
+:root[data-pointer-focus]:not(.tv-mode) body :is(button,a,select,[role="button"],[tabindex]):not(input,textarea,[contenteditable]):focus{
+ outline:none;
+}
