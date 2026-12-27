@@ -1412,3 +1412,12 @@ dialog :is(h1,h2,[tabindex="-1"]:not(button,a,input,select,textarea)):focus{outl
 .tv-app-notice a:focus,.tv-app-notice button:focus{outline:2px solid white;outline-offset:3px}
 body.watch-open .tv-app-notice,body:has(.live-inline-full) .tv-app-notice{display:none}
 @media(max-width:720px){.tv-app-notice{flex-wrap:wrap;bottom:12px;padding:14px}.tv-app-notice p{flex-basis:100%}}
+
+.live-stage .live-feedback{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:12px;pointer-events:none}
+.live-stage .live-feedback .live-message,.live-stage .live-feedback .live-retry{position:static;transform:none;margin:0}
+.live-stage .live-feedback .live-retry{pointer-events:auto}
+.live-stage .live-feedback .live-message{font-size:clamp(15px,1.4vw,20px);line-height:1.3}
+.live-stage.live-restricted .live-message{display:grid;gap:6px;justify-items:center}
+.live-restricted .live-message small{color:#ccc;margin-top:6px}
+.live-restricted .live-message strong{color:#ffbf00;font-size:clamp(26px,3vw,48px);font-variant-numeric:tabular-nums}
+.live-stage.live-restricted .live-transport{display:none}
