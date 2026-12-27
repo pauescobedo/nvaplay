@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101114">
+<title>NVA Play para Android TV</title>
+<link rel="icon" href="../assets/images/branding/favicon.png">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f5f5f6;background:#101114 radial-gradient(ellipse at 12% 0%,#28221a,transparent 58%) no-repeat;font:400 18px/1.45 Barlow,Arial,sans-serif}
+main{width:88%;max-width:1280px;min-height:100vh;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:6vh 0}
+section{width:45%}img{display:block;width:46%;max-width:240px}
+h1{font-size:52px;font-size:clamp(38px,4.5vw,70px);letter-spacing:-.035em;line-height:1.04;margin:.55em 0}
+h1 span{color:#ffbf00}
+a{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:15px 26px;background:linear-gradient(110deg,#ffe007,#feac00);border-radius:9px;color:#121212;text-decoration:none;font-size:22px;font-weight:700}
+a:focus{outline:3px solid white;outline-offset:5px}
+svg{width:24px;margin-right:6px}
+#release{color:#bdbdc4;font-size:16px;margin:16px 0 0}
+article{width:47%;padding:2% 0 2% 5%;border-left:1px solid #ffffff24}
+h2{font-size:29px;line-height:1.15;margin:0 0 1em}
+ol{list-style:none;padding:0;counter-reset:step;margin:0}
+li{position:relative;padding-left:44px;color:#d0d0d5;margin-bottom:1.2em;counter-increment:step}
+li:before{content:counter(step);position:absolute;left:0;top:0;width:30px;text-align:center;border-radius:50%;background:#ffbf001a;color:#ffbf00;font-weight:700;line-height:30px}
+b{color:white;font-weight:600}
+aside{font-size:16px;color:#aaaab4}
+@media(min-width:1500px){body{font-size:23px}aside,#release{font-size:19px}}
+@media(max-width:780px){main{display:block;padding:36px 0}section,article{width:100%}article{margin-top:30px;padding:26px 0 0;border:0;border-top:1px solid #ffffff24}img{max-width:172px}a{font-size:19px}h2{font-size:24px}}
+</style>
+</head>
+<body>
+<main>
+<section>
+<img src="../assets/images/branding/brand.png" alt="NVA Play">
+<h1>Descarga la app para <span>Android TV</span></h1>
+<a id="download" href="./nvaplay-7.apk" download="NVA-Play-1.1.0.apk" autofocus>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Descargar NVA Play</a>
+<p id="release" aria-live="polite">Versión 1.1.0</p>
+</section>
+<article>
+<h2>Instalación en la televisión</h2>
+<ol>
+<li>Abre <b>nvaplay.es/tv</b> en el navegador de tu tele y pulsa <b>Descargar NVA Play</b> con el mando.</li>
+<li>En <b>Descargas</b>, abre el archivo APK. Si la tele pide permiso, autoriza la instalación desde esa aplicación.</li>
+<li>Selecciona <b>Instalar</b> y después <b>Abrir</b>. Puedes iniciar sesión con un código o con tu contraseña.</li>
+</ol>
+<aside>Si el navegador no permite abrir el archivo, búscalo en Descargas con un gestor de archivos. Después de instalar la app puedes retirar el permiso de instalación.</aside>
+</article>
+</main>
+<script>
+(function(){
+ var button=document.getElementById('download'),info=document.getElementById('release');
+ button.focus();
+ var request=new XMLHttpRequest();
+ request.open('GET','./version.json?t='+Date.now());
+ request.timeout=6000;
+ request.onload=function(){
+  if(request.status!==200)return;
+  try{
+   var data=JSON.parse(request.responseText);
+   if(!/^[1-9][0-9]*$/.test(data.versionCode)||data.versionCode<7||!/^[a-zA-Z0-9.\-]{1,40}$/.test(data.versionName))return;
+   var file='nvaplay-'+data.versionCode+'.apk';
+   button.href='./'+file;
+   button.setAttribute('download','NVA-Play-'+data.versionName+'.apk');
+   info.textContent='Versión '+data.versionName;
+  }catch(e){}
+ };
+ request.send();
+})();
+</script>
+</body>
+</html>
