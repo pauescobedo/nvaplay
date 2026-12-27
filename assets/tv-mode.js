@@ -94,7 +94,7 @@
  function rowTarget(origin,controls,direction){
   const [horizontal,vertical]=direction;
   if(sidebar.contains(origin)){
-   if(horizontal>0)return controls.includes(menuOrigin)?menuOrigin:contentEntry(controls);
+   if(horizontal>0)return controls.includes(menuOrigin)?menuOrigin:contentEntry(controls)||controls.find(item=>header.contains(item));
    const menu=controls.filter(control=>sidebar.contains(control));
    if(vertical)return menu[menu.indexOf(origin)+vertical];
    return;
@@ -293,12 +293,13 @@
   }
   if(close){close.click();return}
   if(page==='#/'){
+   menuOrigin=null;
    window.scrollTo(0,0);
    focusControl(menuEntry(visibleControls(root)));
   }else if(depth>0){
    history.back();
   }else{
-   const category=document.querySelector('nav a.active')?.getAttribute('href');
+   const category=sidebar.dataset.detailParent||sidebar.querySelector('a.active')?.getAttribute('href');
    location.hash=category&&category!==page?category:'#/';
   }
  }
@@ -397,6 +398,9 @@
    return;
   }
   const available=visibleControls(root);
+  if(root.id==='account-modal'&&current?.closest('.tv-pair-page')&&direction[1]<0){
+   focusControl(root.querySelector('.account-return'));return;
+  }
   if(root.id==='account-modal'&&direction[0]&&current?.matches('.account-return,.account-close')){
    focusControl(root.querySelector(direction[0]>0?'.account-close':'.account-return'));return;
   }

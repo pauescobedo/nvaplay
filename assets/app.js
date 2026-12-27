@@ -67,6 +67,9 @@ function route(){
  return '/titulo'+path;
 }
 const symbols={
+exit:'<path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/>',
+pair:'<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M7 11h.1m4.9 0h.1m4.9 0h.1"/>',
+manual:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>',
 home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
 movie:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 5l4 5m4-5 4 5"/>',
 live:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="m8 3 4 4 4-4"/>',
@@ -166,7 +169,7 @@ function productionBack(t){
  const href=from?publicHash(from):'#'+(paths[t.category]||'/');
  return '<a class="production-back" href="'+esc(href)+'" aria-label="Volver"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>';
 }
-function hero(t,detail=false){const hasOwnArt=[t.art?.backdrop,t.art?.poster].some(url=>/^https:\/\//.test(url||''));const art=detail||hasOwnArt||artworkTheme(t)==='three-of-a-kind'?new URL(artPath(t),document.baseURI).href:'';const background=art?'<div class="hero-art"><img src="'+esc(art)+'" alt="" draggable="false" fetchpriority="high"></div>':'';return '<section class="hero '+(detail?'detail-hero':'')+'">'+background+(detail?productionBack(t):'')+'<div class="hero-inner"><span class="eyebrow">'+(t.upcoming?'PRÓXIMAMENTE':'')+'</span><h1>'+esc(t.title)+'</h1><div class="meta">'+metadata(t)+'</div><p class="hero-description">'+esc(t.description)+'</p>'+premiereCountdown(t.premiere_at,t.hide_countdown,t.coverText)+'<div class="hero-actions">'+(detail?(!user&&!t.upcoming?loginHint:canPlay(t)&&(t.id!=='summer-sound-4'||t.hasVideo)?watchButton(t):'')+(canTrailer(t)&&t.hasTrailer?'<button class="secondary" data-trailer="'+t.id+'">'+('Ver '+promoLabel(t).toLowerCase())+'</button>':'')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de tu lista':'Añadir a tu lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>':((!user&&!t.upcoming?loginHint:canPlay(t)?watchButton(t):'<a class="primary" href="'+titleHash(t.id)+'">Más información</a>')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de mi lista':'Añadir a mi lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>'))+'</div></div>'+(!detail?'<div class="hero-controls"><button data-slide="'+((slide+featured.length-1)%featured.length)+'" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>'+(featured.length>1?carouselPlaybackButton():'')+featured.map((x,i)=>'<button class="dot '+(i===slide?'selected':'')+'" data-slide="'+i+'" aria-label="Destacado '+(i+1)+'"></button>').join("")+'<button data-slide="'+((slide+1)%featured.length)+'" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>':'')+'</section>'}
+function hero(t,detail=false){const hasOwnArt=[t.art?.backdrop,t.art?.poster].some(url=>/^https:\/\//.test(url||''));const art=detail||hasOwnArt||artworkTheme(t)==='three-of-a-kind'?new URL(artPath(t),document.baseURI).href:'';const background=art?'<div class="hero-art"><img src="'+esc(art)+'" alt="" draggable="false" fetchpriority="high"></div>':'';return '<section class="hero '+(detail?'detail-hero':'')+'">'+background+(detail?productionBack(t):'')+'<div class="hero-inner"><span class="eyebrow">'+(t.upcoming?'PRÓXIMAMENTE':'')+'</span><h1>'+esc(t.title)+'</h1><div class="meta">'+metadata(t)+'</div><p class="hero-description">'+esc(t.description)+'</p>'+premiereCountdown(t.premiere_at,false,t.coverText)+'<div class="hero-actions">'+(detail?(!user&&!t.upcoming?loginHint:canPlay(t)&&(t.id!=='summer-sound-4'||t.hasVideo)?watchButton(t):'')+(canTrailer(t)&&t.hasTrailer?'<button class="secondary" data-trailer="'+t.id+'">'+('Ver '+promoLabel(t).toLowerCase())+'</button>':'')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de tu lista':'Añadir a tu lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>':((!user&&!t.upcoming?loginHint:canPlay(t)?watchButton(t):'<a class="primary" href="'+titleHash(t.id)+'">Más información</a>')+'<button class="icon hero-save" data-save="'+t.id+'" aria-label="'+(saved.includes(t.id)?'Quitar de mi lista':'Añadir a mi lista')+'">'+'<svg class="bookmark-icon'+(saved.includes(t.id)?' is-saved':'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/></svg>'+'</button>'))+'</div></div>'+(!detail?'<div class="hero-controls"><button data-slide="'+((slide+featured.length-1)%featured.length)+'" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>'+(featured.length>1?carouselPlaybackButton():'')+featured.map((x,i)=>'<button class="dot '+(i===slide?'selected':'')+'" data-slide="'+i+'" aria-label="Destacado '+(i+1)+'"></button>').join("")+'<button data-slide="'+((slide+1)%featured.length)+'" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>':'')+'</section>'}
 const mobileHeroDescription=matchMedia('(max-width:700px)');
 let currentDescription,layoutDescription,descriptionWidth;
 const descriptionResize=new ResizeObserver(([entry])=>{
@@ -306,7 +309,7 @@ function episodeTitleMarkup(e,t){
  return '<span class="episode-public-title"><span class="episode-public-number">'+esc(episodeNumberLabel(e,t))+
   '</span><span class="episode-public-separator"> - </span><span>'+esc(episodeName(e))+'</span></span>';
 }
-function episodeCards(t){const episodes=t.episodeDetails?.length?t.episodeDetails:(t.episodes||[]).map((title,i)=>({title,number:i+1}));let lastWeek=0;return episodes.map((e,index)=>{const week=[5,11,18,23].filter(end=>Number(e.number)>end).length+1;const heading=t.id==='summer-sound-4'&&week!==lastWeek?'<h2 class="episode-group">Actuaciones Semana '+week+'</h2>':'';lastWeek=week;const playable=!!user&&canPlay(t)&&e.hasVideo;const highlighted=!!e.featured||/^[✪★☆⭐🌟]+\s*/u.test(e.title||"");return heading+'<article class="episode-public" id="episode-'+esc(e.id)+'"><button type="button" class="episode-public-art" '+(e.premiere_at?'disabled':playable?'data-episode="'+esc(e.id)+'" data-title="'+esc(t.id)+'"':!user&&!t.upcoming?'data-hero-login':'data-episode-unavailable')+' aria-label="Ver: '+esc(episodeLabel(e,t))+'">'+(e.backdrop&&/^https?:\/\//.test(e.backdrop)?'<img src="'+esc(e.backdrop)+'" alt="" loading="lazy">':'<span class="episode-placeholder">'+svgIcon('series')+'</span>')+(playable?'<span class="episode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg></span>':'')+'</button><div class="episode-public-copy">'+'<h3>'+(highlighted?'<span class="episode-title-star" role="img" aria-label="Destacado">★</span>':'')+episodeTitleMarkup(e,t)+'</h3><div class="episode-public-description">'+episodeDescription(e,index)+premiereCountdown(e.premiere_at,e.hide_countdown)+'</div>'+(e.duration?'<small class="episode-duration">'+esc(minutesLabel(e.duration))+'</small>':'')+'</div></article>'}).join('')}
+function episodeCards(t){const episodes=t.episodeDetails?.length?t.episodeDetails:(t.episodes||[]).map((title,i)=>({title,number:i+1}));let lastWeek=0;return episodes.map((e,index)=>{const week=[5,11,18,23].filter(end=>Number(e.number)>end).length+1;const heading=t.id==='summer-sound-4'&&week!==lastWeek?'<h2 class="episode-group">Actuaciones Semana '+week+'</h2>':'';lastWeek=week;const playable=!!user&&canPlay(t)&&e.hasVideo;const highlighted=!!e.featured||/^[✪★☆⭐🌟]+\s*/u.test(e.title||"");return heading+'<article class="episode-public" id="episode-'+esc(e.id)+'"><button type="button" class="episode-public-art" '+(e.upcoming||e.premiere_at?'disabled':playable?'data-episode="'+esc(e.id)+'" data-title="'+esc(t.id)+'"':!user&&!t.upcoming?'data-hero-login':'data-episode-unavailable')+' aria-label="Ver: '+esc(episodeLabel(e,t))+'">'+(e.backdrop&&/^https?:\/\//.test(e.backdrop)?'<img src="'+esc(e.backdrop)+'" alt="" loading="lazy">':'<span class="episode-placeholder">'+svgIcon('series')+'</span>')+(playable?'<span class="episode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg></span>':'')+'</button><div class="episode-public-copy">'+'<h3>'+(highlighted?'<span class="episode-title-star" role="img" aria-label="Destacado">★</span>':'')+episodeTitleMarkup(e,t)+'</h3><div class="episode-public-description">'+episodeDescription(e,index)+(e.upcoming?'<strong class="eyebrow">Próximamente</strong>':premiereCountdown(e.premiere_at,false))+'</div>'+(e.duration?'<small class="episode-duration">'+esc(minutesLabel(e.duration))+'</small>':'')+'</div></article>'}).join('')}
 
 function episodeDescription(episode,index){
  if(!episode.description?.trim())return '';
@@ -362,6 +365,13 @@ function drawNav(){
    '<a href="#'+path+'"'+(needsAccount(path)?' class="'+(mobile?'nav-account-slot':'nav-account-reveal')+'"':'')+'>'+svgIcon(navIcons[label])+'<span class="nav-label">'+esc(label)+'</span></a>'
   ).join('');
  }
+ if(androidTvApp&&navigator.userAgent.includes(' Exit/1')&&!nav.querySelector('.tv-exit')){
+  const exit=document.createElement('button');
+  exit.type='button';exit.className='tv-exit';
+  exit.innerHTML=svgIcon('exit')+'<span class="nav-label">Salir</span>';
+  exit.onclick=()=>location.assign('nvaplay://exit');
+  nav.append(exit);
+ }
  navWasMobile=mobile;navHasAccountLinks=accountLinks;
  nav.classList.toggle('nav-account-expanded',mobile&&accountLinks);
  if(mobile)for(const link of nav.querySelectorAll('.nav-account-slot')){
@@ -371,7 +381,8 @@ function drawNav(){
  }
  const current=route();
  const title=current.startsWith('/titulo/')?catalog.find(item=>item.id===current.split('/')[2]):null;
- const active='#'+(title?paths[title.category]||current:current);
+ nav.dataset.detailParent=title&&paths[title.category]?'#'+paths[title.category]:'';
+ const active='#'+current;
  for(const link of nav.querySelectorAll('a'))link.classList.toggle('active',link.getAttribute('href')===active);
 }
 mobileNavigation.addEventListener('change',drawNav);
@@ -1756,10 +1767,10 @@ function setupTvLogin(target,login){
  if(login){
   const options=document.createElement('div');
   options.className='tv-login-options';
-  button.textContent='Entrar con código';
+  button.innerHTML=svgIcon('pair')+'Entrar con código';
   const manual=document.createElement('button');
   manual.type='button';
-  manual.textContent='Usar usuario y contraseña';
+  manual.innerHTML=svgIcon('manual')+'Usar usuario y contraseña';
   options.append(button,manual);
   login.replaceWith(options);
   if(target.closest('dialog[open]'))button.focus();
@@ -1772,7 +1783,7 @@ function setupTvLogin(target,login){
    login.elements.username.focus();
   };
   button.onclick=()=>{
-   target.innerHTML='<section class="page account-page tv-pair-page">'+accountReturn+'<h1>Entrar con código</h1><ol><li>Abre <b>nvaplay.es</b> en el móvil o el ordenador e inicia sesión.</li><li>En <b>Mi cuenta</b>, abre <b>Dispositivos vinculados</b> y elige <b>Vincular televisión</b>.</li><li>Introduce este código y pulsa <b>Vincular</b>.</li></ol><div class="tv-link-code" role="status">Generando código…</div><button class="secondary" hidden>Nuevo código</button></section>';
+   target.innerHTML='<section class="page account-page tv-pair-page">'+accountReturn+'<h1>Entrar con código</h1><ol><li>Abre <b>nvaplay.es</b> en el móvil o el ordenador e inicia sesión.</li><li>En <b>Mi cuenta</b>, abre <b>Sesiones activas</b> y elige <b>Vincular televisión</b>.</li><li>Introduce este código y pulsa <b>Vincular</b>.</li></ol><div class="tv-link-code" role="status">Generando código…</div><button class="secondary" hidden>Nuevo código</button></section>';
    const panel=target.querySelector('.tv-link-code'),retry=target.querySelector('.secondary'),back=target.querySelector('.account-back');
    back.onclick=()=>renderAccount();
    alignAccountReturn(target);back.focus();
@@ -1812,7 +1823,7 @@ function setupTvLogin(target,login){
  button.setAttribute('aria-controls','tv-code-panel');
  const panel=document.createElement('form');
  panel.id='tv-code-panel';panel.className='tv-link-code';panel.hidden=true;
- panel.innerHTML='<label>Código de la televisión<input name="code" inputmode="numeric" maxlength="7" placeholder="000-000" autocomplete="off" required></label><small>En tu tele, abre NVA Play y elige «Entrar con código». Vincula solo una pantalla de confianza.</small><button class="primary" type="submit">Vincular</button><span role="status"></span>';
+ panel.innerHTML='<label for="pair-digits">Código de la televisión</label><p>En NVA Play de tu tele, selecciona «Entrar con código» e introduce aquí las seis cifras.</p><div class="pair-fields"><input id="pair-digits" name="code" inputmode="numeric" maxlength="7" placeholder="000-000" autocomplete="off" required><button class="primary" type="submit">Vincular</button></div><small>Vincula solo una pantalla de confianza.</small><span role="status"></span>';
  button.after(panel);
  const input=panel.elements.code,status=panel.querySelector('[role=status]'),submit=panel.querySelector('button');
  button.onclick=()=>{
@@ -1831,16 +1842,17 @@ function setupTvLogin(target,login){
   if(!/^\d{3}-?\d{3}$/.test(input.value)){status.textContent='Introduce las seis cifras.';return}
   submit.disabled=true;
   try{
+   submit.textContent='Vinculando…';
    await accountRequest('/tv/approve',{code:input.value});
    input.value='';status.textContent='Código confirmado. Espera unos segundos en la televisión.';
    setTimeout(()=>{if(panel.isConnected&&!panel.hidden&&!input.value)renderAccount('devices')},8000);
   }catch(e){status.textContent=e.message}
-  finally{submit.disabled=false}
+  finally{submit.disabled=false;submit.textContent='Vincular'}
  };
 }
 const accountReturn='<button class="account-back account-return" type="button" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>';
 async function showDevices(target){
- target.innerHTML='<section class="page account-page">'+accountReturn+'<h1>Dispositivos vinculados</h1><div class="device-list" aria-live="polite">Cargando sesiones…</div></section>';
+ target.innerHTML='<section class="page account-page">'+accountReturn+'<h1>Sesiones activas</h1><div class="device-list" aria-live="polite">Cargando sesiones…</div></section>';
  const list=target.querySelector('.device-list'),back=target.querySelector('.account-back');
  back.onclick=()=>renderAccount();
  if(tvLaunch)back.focus();else setupTvLogin(target);
@@ -1865,10 +1877,10 @@ async function showDevices(target){
    list.append(row);
    const close=row.querySelector('button');
    if(device.label)row.querySelector('small').before(Object.assign(document.createElement('small'),{textContent:device.kind}));
-   if(device.current){
+   {
     const rename=document.createElement('button');
     rename.type='button';rename.className='device-pencil';
-    rename.setAttribute('aria-label','Cambiar nombre de esta sesión');
+    rename.setAttribute('aria-label','Cambiar nombre de '+device.name);
     rename.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L21 6a2.83 2.83 0 0 0-4-4L4 15z"/></svg>';
     row.querySelector('strong').append(rename);
     rename.onclick=()=>{
@@ -1883,23 +1895,29 @@ async function showDevices(target){
       const save=form.querySelector('[type=submit]');
       save.disabled=true;
       try{
-       const result=await accountRequest('/devices',{action:'rename',label:input.value});
+       const result=await accountRequest('/devices',{action:'rename-device',id:device.id,label:input.value});
        if(typeof result.label!=='string')throw Error('No se pudo guardar el nombre.');
        if(form.isConnected)renderAccount('devices');
       }catch(error){form.querySelector('small').textContent=error.message;save.disabled=false}
      };
     };
-    continue;
    }
    if(!close)continue;
    close.onclick=async()=>{
     if(!await confirmActivity('¿Cerrar sesión en '+device.name+'?','La sesión iniciada el '+date+' perderá el acceso a NVA Play.','Cerrar sesión'))return;
     if(!row.isConnected)return;
+    const next=row.nextElementSibling?.querySelector('.device-pencil')||row.previousElementSibling?.querySelector('.device-pencil')||back;
+    const heading=target.querySelector('h1');
+    heading.tabIndex=-1;
+    const pointer=!tvLaunch&&document.documentElement.hasAttribute('data-pointer-focus');
+    if(row.contains(document.activeElement)||document.activeElement===target.closest('dialog')){
+     (pointer?heading:next).focus({preventScroll:true});
+    }
     close.disabled=true;
     try{
      await accountRequest('/devices',{id:device.id});
-     const next=row.nextElementSibling?.querySelector('button')||row.previousElementSibling?.querySelector('button')||back;
-     row.remove();if(tvLaunch)next.focus();
+     if(row.contains(document.activeElement))next.focus({preventScroll:true});
+     row.remove();
     }catch(e){close.disabled=false;row.querySelector('small').textContent=e.message}
    };
   }
@@ -1924,7 +1942,7 @@ function drawAccount(view="profile"){const target=document.querySelector(".accou
  if(!user.guest){
   const devices=document.createElement('button');
   devices.type='button';devices.className='account-menu-action';
-  devices.innerHTML='<svg viewBox="0 0 24 24"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="M5 20h8M9 16v4"/><rect x="15" y="9" width="7" height="12" rx="1"/></svg><span>Dispositivos vinculados</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+  devices.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 16H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v1M5 20h7m-3-4v4"/><rect x="15" y="9" width="7" height="12" rx="1.5"/></svg><span>Sesiones activas</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
   devices.onclick=()=>renderAccount('devices');
   target.querySelector('#account-logout').before(devices);
  }
