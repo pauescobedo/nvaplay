@@ -1895,7 +1895,10 @@ async function showDevices(target){
       const save=form.querySelector('[type=submit]');
       save.disabled=true;
       try{
-       const result=await accountRequest('/devices',{action:'rename-device',id:device.id,label:input.value});
+       const label=input.value.trim();
+       const result=await accountRequest('/devices',device.current
+        ? {action:'rename',label}
+        : {action:'rename-device',id:device.id,label});
        if(typeof result.label!=='string')throw Error('No se pudo guardar el nombre.');
        if(form.isConnected)renderAccount('devices');
       }catch(error){form.querySelector('small').textContent=error.message;save.disabled=false}
