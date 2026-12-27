@@ -1403,3 +1403,12 @@ dialog:focus,dialog:focus-visible,[role="dialog"]:focus,[role="alertdialog"]:foc
 dialog :is(h1,h2,[tabindex="-1"]:not(button,a,input,select,textarea)):focus{outline:none!important}
 :root:not(.tv-mode) dialog :is(button,a,select):focus-visible{outline:2px solid #fff;outline-offset:3px}
 :root[data-pointer-focus]:not(.tv-mode) dialog :is(button,a,select):focus{outline:none}
+
+.tv-app-notice{position:fixed;z-index:90;bottom:4vh;left:5%;right:5%;max-width:980px;margin:auto;display:flex;align-items:center;gap:14px;padding:16px 22px;background:#1a1b20;border:1px solid #ffffff20;border-radius:12px;box-shadow:0 6px 26px #0008;color:#fff;font:500 18px/1.35 Barlow,Arial,sans-serif}
+.tv-app-notice p{margin:0;flex:1}
+.tv-app-notice a,.tv-app-notice button{flex:none;padding:11px 16px;border:0;border-radius:8px;font:600 17px Barlow,Arial,sans-serif;text-decoration:none}
+.tv-app-notice a{background:linear-gradient(110deg,#ffe007,#feac00);color:#101114}
+.tv-app-notice button{background:#ffffff12;color:white}
+.tv-app-notice a:focus,.tv-app-notice button:focus{outline:2px solid white;outline-offset:3px}
+body.watch-open .tv-app-notice,body:has(.live-inline-full) .tv-app-notice{display:none}
+@media(max-width:720px){.tv-app-notice{flex-wrap:wrap;bottom:12px;padding:14px}.tv-app-notice p{flex-basis:100%}}

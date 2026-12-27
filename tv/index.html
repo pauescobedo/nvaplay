@@ -17,7 +17,7 @@ h1 span{color:#ffbf00}
 a{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:15px 26px;background:linear-gradient(110deg,#ffe007,#feac00);border-radius:9px;color:#121212;text-decoration:none;font-size:22px;font-weight:700}
 a:focus{outline:3px solid white;outline-offset:5px}
 svg{width:24px;margin-right:6px}
-#release{color:#bdbdc4;font-size:16px;margin:16px 0 0}
+.download-block{display:inline-block;text-align:center}#release{color:#d5d5da;font-size:17px;margin:12px 0 0;font-weight:500}
 article{width:47%;padding:2% 0 2% 5%;border-left:1px solid #ffffff24}
 h2{font-size:29px;line-height:1.15;margin:0 0 1em}
 ol{list-style:none;padding:0;counter-reset:step;margin:0}
@@ -34,9 +34,11 @@ aside{font-size:16px;color:#aaaab4}
 <section>
 <img src="../assets/images/branding/brand.png" alt="NVA Play">
 <h1>Descarga la app para <span>Android TV</span></h1>
-<a id="download" href="./nvaplay-7.apk" download="NVA-Play-1.1.0.apk" autofocus>
+<div class="download-block">
+<a id="download" href="./nvaplay-8.apk" download="NVA-Play-1.1.apk" autofocus>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Descargar NVA Play</a>
-<p id="release" aria-live="polite">Versión 1.1.0</p>
+<p id="release" aria-live="polite">Versión 1.1</p>
+</div>
 </section>
 <article>
 <h2>Instalación en la televisión</h2>
@@ -59,7 +61,7 @@ aside{font-size:16px;color:#aaaab4}
   if(request.status!==200)return;
   try{
    var data=JSON.parse(request.responseText);
-   if(!/^[1-9][0-9]*$/.test(data.versionCode)||data.versionCode<7||!/^[a-zA-Z0-9.\-]{1,40}$/.test(data.versionName))return;
+   if(!/^[1-9][0-9]*$/.test(data.versionCode)||data.versionCode<8||!/^[a-zA-Z0-9.\-]{1,40}$/.test(data.versionName))return;
    var file='nvaplay-'+data.versionCode+'.apk';
    button.href='./'+file;
    button.setAttribute('download','NVA-Play-'+data.versionName+'.apk');
