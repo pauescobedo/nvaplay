@@ -369,7 +369,7 @@ function drawNav(){
   const exit=document.createElement('button');
   exit.type='button';exit.className='tv-exit';
   exit.innerHTML=svgIcon('exit')+'<span class="nav-label">Salir</span>';
-  exit.onclick=()=>location.assign('nvaplay://exit');
+  exit.onclick=requestTvExit;
   nav.append(exit);
  }
  navWasMobile=mobile;navHasAccountLinks=accountLinks;
@@ -1119,7 +1119,7 @@ function play(url,t=null,episodeId=null,options={}){
    marked=true;updateProgress(p);refreshPersonalView('progress');
    button.setAttribute('aria-pressed','true');
    button.title='Marcado como visto';
-  }catch(error){alert(error.message)}
+  }catch(error){void confirmActivity('No se pudo actualizar tu actividad',error.message)}
   finally{marking=false}
  };
  const resume=()=>{if(!premiere?.active()&&hasResumePosition(previous,v.duration))v.currentTime=previous.time};
@@ -1141,7 +1141,7 @@ function play(url,t=null,episodeId=null,options={}){
   if(v.tagName==='VIDEO')stage.addEventListener('watch-first-frame',startAge,{once:true});
  }else v.addEventListener(v.tagName==='VIDEO'?'playing':'load',startAge,{once:true});
  const close=document.createElement('button');close.className='watch-back';close.type='button';close.setAttribute('aria-label','Volver');close.title='Volver';close.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg>';
- const stopVideo=()=>{v.pause?.();if(v.tagName==='VIDEO'){v.removeAttribute('src');v.load()}};const closePage=()=>{d.dispatchEvent(new Event("watch-close"));clearTimeout(ageTimer);savePlayback();window.removeEventListener('pagehide',savePlayback);window.removeEventListener('pagehide',closePage);stopVideo();d.remove();document.body.classList.remove('watch-open');refreshPersonalView('progress');window.removeEventListener('keydown',escape);window.removeEventListener('hashchange',closePage);};const goBack=()=>returnToPlaybackOrigin(options.returnHash,d,closePage);const escape=e=>{if(e.key==='Escape')goBack()};close.onclick=goBack;const overlay=document.createElement('div');overlay.className='watch-overlay';overlay.append(close);const heading=document.createElement('div');heading.className='watch-heading';heading.innerHTML=playerHeading(t,episode,options.trailer);overlay.append(heading);stage.append(overlay);d.append(stage);
+ const stopVideo=()=>{v.pause?.();if(v.tagName==='VIDEO'){v.removeAttribute('src');v.load()}};const closePage=()=>{d.dispatchEvent(new Event("watch-close"));clearTimeout(ageTimer);savePlayback();window.removeEventListener('pagehide',savePlayback);window.removeEventListener('pagehide',closePage);stopVideo();d.remove();document.body.classList.remove('watch-open');refreshPersonalView('progress');window.removeEventListener('keydown',escape);window.removeEventListener('hashchange',closePage);};const goBack=()=>returnToPlaybackOrigin(options.returnHash,d,closePage);const escape=e=>{if(e.key==='Escape'&&!document.querySelector('.activity-confirmation[open]'))goBack()};close.onclick=goBack;const overlay=document.createElement('div');overlay.className='watch-overlay';overlay.append(close);const heading=document.createElement('div');heading.className='watch-heading';heading.innerHTML=playerHeading(t,episode,options.trailer);overlay.append(heading);stage.append(overlay);d.append(stage);
  const episodes=orderedEpisodes(t);const nextEpisodes=episodes.slice(episode?episodes.findIndex(e=>e.id===episodeId)+1:0);
  const following=followingTitles(t);
  const rail=document.createElement('section');rail.className='watch-next';const addRail=(label,items)=>{if(!items.length)return;const h=document.createElement('h2');h.textContent=label;rail.append(h);const list=document.createElement('div');list.className='watch-rail';for(const item of items){const card=document.createElement('button');card.type='button';card.className='watch-card';const target=item.t,ep=item.e;const art=ep?.backdrop&&/^https?:\/\//.test(ep.backdrop)?ep.backdrop:artPath(target);const hoverTitle=ep?episodeLabel(ep,target):target.title;card.setAttribute('aria-label',hoverTitle);card.innerHTML='<span class="watch-card-art"><img src="'+esc(art)+'" alt=""><svg class="watch-card-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg></span>'+(ep?'<small>'+esc(episodeLabel(ep,target))+'</small>':'');card.onclick=()=>{closePage();requestPlayback(target,ep?.id,false,false,options.returnHash)};list.append(card)}const shell=document.createElement('div');shell.className='watch-rail-shell';shell.append(list);const buttons=[-1,1].map(dir=>{const b=document.createElement('button');b.type='button';b.className='watch-rail-arrow '+(dir<0?'previous':'next');b.setAttribute('aria-label',dir<0?'Desplazar hacia la izquierda':'Desplazar hacia la derecha');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(dir<0?'m15 5-7 7 7 7':'m9 5 7 7-7 7')+'"/></svg>';b.onclick=()=>list.scrollBy({left:dir*list.clientWidth*.8,behavior:'smooth'});shell.append(b);return b});const sync=()=>{buttons[0].hidden=list.scrollLeft<2;buttons[1].hidden=list.scrollLeft+list.clientWidth>=list.scrollWidth-2};list.addEventListener('scroll',sync,{passive:true});const ro=new ResizeObserver(sync);ro.observe(list);const cleanup=()=>ro.disconnect();d.addEventListener('watch-close',cleanup,{once:true});rail.append(shell);requestAnimationFrame(sync)};
@@ -1293,9 +1293,14 @@ async function updateProgressEntry(button){
   });
   if(dialog?.open)dialog.close();
   refreshPersonalView('progress');
- }catch(error){alert(error.message)}
+ }catch(error){void confirmActivity('No se pudo actualizar tu actividad',error.message)}
  finally{button.disabled=false}
 }
+async function requestTvExit(){
+ if(await confirmActivity('¿Salir de NVA Play?','Volverás a la pantalla de inicio de la televisión.','Salir'))location.assign('nvaplay://exit');
+}
+if(androidTvApp)window.nvaRequestTvExit=requestTvExit;
+
 function confirmActivity(title,message,action){
  if(document.querySelector('.activity-confirmation[open]'))return Promise.resolve(false);
  const dialog=document.createElement('dialog');
@@ -1304,8 +1309,10 @@ function confirmActivity(title,message,action){
  dialog.setAttribute('aria-labelledby','activity-confirm-title');
  dialog.setAttribute('aria-describedby','activity-confirm-description');
  dialog.innerHTML='<div class="activity-confirmation-body"><h2 id="activity-confirm-title">'+esc(title)+'</h2><p id="activity-confirm-description">'+
-  esc(message)+'</p><div class="activity-confirmation-actions"><button type="button" class="secondary activity-cancel" value="cancel" autofocus>Cancelar</button>'+
-  '<button type="button" class="primary" value="confirm">'+esc(action)+'</button></div></div>';
+  esc(message)+'</p><div class="activity-confirmation-actions">'+
+  (action?'<button type="button" class="secondary activity-cancel" value="cancel" autofocus>Cancelar</button>'+
+   '<button type="button" class="primary" value="confirm">'+esc(action)+'</button>':
+   '<button type="button" class="primary activity-cancel" value="cancel" autofocus>Cerrar</button>')+'</div></div>';
  return new Promise(resolve=>{
   dialog.addEventListener('close',()=>{
    resolve(dialog.returnValue==='confirm');
@@ -1346,7 +1353,7 @@ async function clearPersonalActivity(button) {
   });
   if(dialog?.open)dialog.close();
   refreshPersonalView('progress');
- }catch(error){alert(error.message)}
+ }catch(error){void confirmActivity('No se pudo actualizar tu actividad',error.message)}
  finally{button.removeAttribute('aria-busy');button.disabled=!entries().length}
 }
 function scrollCatalogRail(rail,direction){
@@ -1362,7 +1369,7 @@ function scrollCatalogRail(rail,direction){
  const destination=direction>0?stops.find(stop=>stop>position+3):stops.reverse().find(stop=>stop<position-3);
  if(destination!==undefined)rail.scrollTo({left:destination,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
-app.addEventListener("click",async e=>{const control=e.target.closest("button");if(control?.dataset.clearActivity){await clearPersonalActivity(control);return}if(control?.hasAttribute("data-hero-login")){openAccount();return}if(control?.dataset.progressGroup){openContinueDialog(control);return}if(control?.dataset.resume){const t=catalog.find(x=>x.id===control.dataset.resume),episode=control.dataset.resumeEpisode;control.closest('.continue-dialog')?.close();requestPlayback(t,episode||null);return}if(control?.dataset.hideProgress){await updateProgressEntry(control);return}if(control?.hasAttribute("data-episode-unavailable")){const toast=document.querySelector("#toast");toast.textContent="Este episodio aún no tiene un vídeo disponible.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.dataset.episode){requestPlayback(catalog.find(t=>t.id===control.dataset.title),control.dataset.episode);return}if(control?.dataset.trailer){const t=catalog.find(x=>x.id===control.dataset.trailer);if(t){if(canTrailer(t))requestPlayback(t,null,false,true);else if(!user)openAccount()}return}if(control?.dataset.watch){const t=catalog.find(x=>x.id===control.dataset.watch);if(!t||!canPlay(t))return;if(t.hasVideo){requestPlayback(t);return}if(t?.episodes?.length){const es=orderedEpisodes(t).filter(e=>e.hasVideo),p=readEpisodeProgress(t),i=es.findIndex(e=>e.id===p.episode),ep=i<0?es[0]:p.finished?(es[i+1]||es[0]):es[i];if(ep){requestPlayback(t,ep.id)}else document.querySelector("#episodes-public")?.scrollIntoView({behavior:"smooth"});return}const toast=document.querySelector("#toast");toast.textContent=t?.upcoming?"Este contenido estará disponible próximamente.":"Todavía no hay una fuente de vídeo configurada.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.hasAttribute('data-carousel-playback')){toggleCarouselPlayback(control);return}if(control?.dataset.slide!==undefined){showFeatured(Number(control.dataset.slide));return}if(control?.dataset.scroll){scrollCatalogRail(control.closest(".section")?.querySelector(".rail"),Number(control.dataset.scroll));return}const b=e.target.closest("[data-save]");if(!b||user?.guest)return;const id=b.dataset.save,adding=!saved.includes(id);if(!user){openAccount();return}try{await setListMembership(id,adding)}catch(e){alert(e.message);return}const toast=document.querySelector("#toast");toast.textContent=adding?"Añadido a tu colección":"Eliminado de tu colección";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);});
+app.addEventListener("click",async e=>{const control=e.target.closest("button");if(control?.dataset.clearActivity){await clearPersonalActivity(control);return}if(control?.hasAttribute("data-hero-login")){openAccount();return}if(control?.dataset.progressGroup){openContinueDialog(control);return}if(control?.dataset.resume){const t=catalog.find(x=>x.id===control.dataset.resume),episode=control.dataset.resumeEpisode;control.closest('.continue-dialog')?.close();requestPlayback(t,episode||null);return}if(control?.dataset.hideProgress){await updateProgressEntry(control);return}if(control?.hasAttribute("data-episode-unavailable")){const toast=document.querySelector("#toast");toast.textContent="Este episodio aún no tiene un vídeo disponible.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.dataset.episode){requestPlayback(catalog.find(t=>t.id===control.dataset.title),control.dataset.episode);return}if(control?.dataset.trailer){const t=catalog.find(x=>x.id===control.dataset.trailer);if(t){if(canTrailer(t))requestPlayback(t,null,false,true);else if(!user)openAccount()}return}if(control?.dataset.watch){const t=catalog.find(x=>x.id===control.dataset.watch);if(!t||!canPlay(t))return;if(t.hasVideo){requestPlayback(t);return}if(t?.episodes?.length){const es=orderedEpisodes(t).filter(e=>e.hasVideo),p=readEpisodeProgress(t),i=es.findIndex(e=>e.id===p.episode),ep=i<0?es[0]:p.finished?(es[i+1]||es[0]):es[i];if(ep){requestPlayback(t,ep.id)}else document.querySelector("#episodes-public")?.scrollIntoView({behavior:"smooth"});return}const toast=document.querySelector("#toast");toast.textContent=t?.upcoming?"Este contenido estará disponible próximamente.":"Todavía no hay una fuente de vídeo configurada.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);return}if(control?.hasAttribute('data-carousel-playback')){toggleCarouselPlayback(control);return}if(control?.dataset.slide!==undefined){showFeatured(Number(control.dataset.slide));return}if(control?.dataset.scroll){scrollCatalogRail(control.closest(".section")?.querySelector(".rail"),Number(control.dataset.scroll));return}const b=e.target.closest("[data-save]");if(!b||user?.guest)return;const id=b.dataset.save,adding=!saved.includes(id);if(!user){openAccount();return}try{await setListMembership(id,adding)}catch(e){void confirmActivity('No se pudo actualizar tu lista',e.message);return}const toast=document.querySelector("#toast");toast.textContent=adding?"Añadido a tu colección":"Eliminado de tu colección";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);});
 window.addEventListener("hashchange",renderSectionChange);
 let localModeState={enabled:false,version:null}, localCatalogUntil=null;
 
