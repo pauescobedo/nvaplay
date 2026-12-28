@@ -746,7 +746,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:18px;fl
 
 #search-button{display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;line-height:1}
 #search-button .ui-icon{display:block}
-.account-visitor [data-save]{display:none!important}
+body:not(.personal-actions) [data-save],.hero-actions:empty{display:none!important}
 .visitor-access{display:grid;gap:12px;min-width:0;padding:14px 15px;border:1px solid #35363a;border-radius:9px;background:#202124}
 .visitor-access p,.visitor-access h2,.visitor-access h3{margin:0}
 .visitor-access p{color:#c3c4ca;font-size:14px}
@@ -1368,9 +1368,6 @@ html.live-inline-open body>header,html.live-inline-open body>nav.mobile-bottom-n
 #account-modal>.account-return{left:19px}
 #account-modal.has-account-return .account-page>h1{margin-right:0}
 
-.hero .hero-actions button.primary.login-hint,.hero-actions button.primary.login-hint{background:none;color:#eee;border:none;box-shadow:none;padding:6px 0;font:500 16px/1.4 Barlow,sans-serif;display:block;text-align:left;white-space:normal;min-width:0}
-.hero-actions .login-hint span{color:var(--yellow);font-weight:700}
-.tv-mode .hero-actions button.login-hint:focus span,.login-hint:hover span{text-decoration:underline}
 #tv-code-panel:not([hidden]){display:grid;gap:12px}
 #tv-code-panel input{display:block;width:100%;margin-top:8px;box-sizing:border-box;padding:10px;background:#11141a;color:white;border:1px solid #ffffff36;border-radius:8px;font-size:23px;text-align:center;letter-spacing:3px}
 #tv-code-panel small{font-size:15px;color:#ccc}
@@ -1421,3 +1418,40 @@ body.watch-open .tv-app-notice,body:has(.live-inline-full) .tv-app-notice{displa
 .live-restricted .live-message small{color:#ccc;margin-top:6px}
 .live-restricted .live-message strong{color:#ffbf00;font-size:clamp(26px,3vw,48px);font-variant-numeric:tabular-nums}
 .live-stage.live-restricted .live-transport{display:none}
+
+
+/* Vertical episodes use the free space on either side of the image. */
+@media (min-width: 860px) and (min-aspect-ratio: 4/3){
+ .watch-page .vertical-series{
+  --side-space:clamp(190px,calc(50vw - 28.125dvh - 24px),330px);
+ }
+ .watch-page .vertical-series .watch-next{
+  inset:12% 0 12% auto;width:var(--side-space);box-sizing:border-box;
+  padding:12px 24px 12px 12px;background:none;overflow-y:auto;overscroll-behavior:contain;
+  transform:translateX(100%);scrollbar-width:thin
+ }
+ .watch-page .vertical-series.watch-next-open .watch-next{transform:none}
+ .vertical-series .watch-rail{flex-direction:column;gap:16px}
+ .vertical-series .watch-rail .watch-card{flex:none;width:100%}
+ .vertical-series .watch-rail-arrow{display:none}
+ .watch-page .vertical-series .watch-next-toggle{
+  left:auto;right:24px;bottom:var(--video-margin);width:auto;height:40px;padding:0 10px;
+  transform:none;display:flex;gap:8px;font:600 16px Barlow,sans-serif
+ }
+ .tv-mode .watch-page .vertical-series .watch-next-toggle{bottom:calc(var(--video-margin) + 60px)}
+ .vertical-series .watch-next-toggle::before{content:'Episodios'}
+ .vertical-series .watch-next-toggle svg{transform:rotate(-90deg)}
+ .vertical-series.watch-next-open .watch-next-toggle svg{transform:rotate(90deg)}
+ .watch-page .vertical-series .watch-upnext{right:18px;max-width:var(--side-space)}
+ html:not(.tv-mode) .watch-page .vertical-series .watch-transport{
+  inset:auto 0 0;padding:16px 0 var(--video-margin);background:none
+ }
+ html:not(.tv-mode) .vertical-series .watch-controls{
+  display:flex;flex-wrap:nowrap;margin-inline:var(--side-space);gap:8px
+ }
+ html:not(.tv-mode) .vertical-series .watch-controls :is([data-control="volume"],.watch-volume,[data-control="expand"]){
+  position:absolute;left:24px;display:block
+ }
+ html:not(.tv-mode) .vertical-series .watch-controls .watch-volume{left:66px;width:clamp(64px,8vw,120px)}
+ html:not(.tv-mode) .vertical-series .watch-controls [data-control="expand"]{left:calc(72px + clamp(64px,8vw,120px))}
+}
