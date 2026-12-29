@@ -28,7 +28,13 @@ function fitNvaVideo(v,stage){
  const w=stage.clientWidth,h=stage.clientHeight;
  const actual=v.videoWidth&&v.videoHeight?v.videoWidth/v.videoHeight:16/9;
  const mobile=matchMedia('(max-width:760px), (pointer:coarse)').matches&&!stage.classList.contains('live-stage');
- const ratio=mobile?actual:16/9;
+ const vertical=stage.classList.contains('vertical-series');
+ if(vertical){
+  const side=Math.max(0,(w-h*(v.videoWidth?actual:9/16))/2);
+  stage.classList.toggle('side-controls',side>=114);
+  stage.style.setProperty('--vertical-side',side+'px');
+ }
+ const ratio=vertical?w/Math.max(1,h):mobile?actual:16/9;
  const x=Math.max(0,(w-h*ratio)/2),y=Math.max(0,(h-w/ratio)/2);
  stage.style.setProperty('--picture-x',Math.max(0,(w-h*actual)/2)+'px');stage.style.setProperty('--picture-y',Math.max(0,(h-w/actual)/2)+'px');
  stage.style.setProperty('--video-x',x+'px');stage.style.setProperty('--video-y',y+'px');
