@@ -1391,16 +1391,14 @@ app.addEventListener("click",async e=>{const control=e.target.closest("button");
 window.addEventListener("hashchange",renderSectionChange);
 let localModeState={enabled:false,version:null}, localCatalogUntil=null;
 
-let apiOrigin='https://api.nvaplay.es';
-const legacyApiOrigin='https://nva-play-api.pau-escobedo04.workers.dev';
+const apiOrigin='https://api.nvaplay.es';
+const fallbackApiOrigin='https://nva-play-api.pauescobedo.workers.dev';
 async function fetchApi(path,options){
- const origin=apiOrigin;
- try{return await fetch(origin+path,options)}
- catch(error){
-  if(origin===legacyApiOrigin||options.method==='POST'||options.signal?.aborted)throw error;
-  const response=await fetch(legacyApiOrigin+path,options);
-  apiOrigin=legacyApiOrigin;
-  return response;
+ try{
+  return await fetch(apiOrigin+path,options);
+ }catch(error){
+  if(options?.method==='POST'||options?.signal?.aborted)throw error;
+  return fetch(fallbackApiOrigin+path,options);
  }
 }
 function requestTimeout(ms){
