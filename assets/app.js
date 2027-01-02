@@ -321,11 +321,11 @@ function episodeTitleMarkup(e,t){
 const airDateFormat=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Madrid'});
 function episodeAirDate(t,e){
  if(!t.vertical||e.upcoming)return '';
- const release=[t.premiere_at,e.premiere_at].filter(Boolean).sort((a,b)=>expiryTime(b)-expiryTime(a))[0];
+ const release=e.premiere_at;
  const value=release||e.original_air_date;
  const time=expiryTime(value);
  if(!Number.isFinite(time))return '';
- if(e.premiere_at&&release===e.premiere_at&&release!==t.premiere_at)return premiereCountdown(release,false);
+ if(release&&release!==t.premiere_at)return premiereCountdown(release,false);
  const hour=premiereHourFormat.format(time);
  const label=release?'Estreno el '+airDateFormat.format(time)+(hour==='00:00'?'':' a las '+hour):airDateFormat.format(time);
  return '<time class="episode-air-date" datetime="'+esc(value)+'">'+esc(label)+'</time>';

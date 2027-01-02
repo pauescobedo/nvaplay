@@ -1497,7 +1497,7 @@ html:not(.tv-mode) .watch-page .watch-stage.side-controls .watch-upnext{
  display:flex;flex-direction:column;align-items:stretch;min-width:0;gap:12px;padding:0;margin:0
 }
 #episodes-public .vertical-episodes .episode-public-art{
- width:100%;height:auto;aspect-ratio:9/16;overflow:hidden;border-radius:12px
+ width:100%;height:auto;aspect-ratio:16/9;overflow:hidden;border-radius:12px
 }
 #episodes-public .vertical-episodes .episode-public-copy{display:block;min-width:0}
 #episodes-public .vertical-episodes h3{margin:0 0 5px;font-size:clamp(16px,1.35vw,22px);line-height:1.2;overflow-wrap:anywhere}
@@ -1514,7 +1514,6 @@ html:not(.tv-mode) .watch-page .watch-stage.side-controls .watch-upnext{
 #episodes-public .vertical-episodes .episode-duration{display:block;margin-top:6px}
 #episodes-public .vertical-episodes .episode-public-art:disabled{cursor:default}
 
-#episodes-public .vertical-episodes .episode-horizontal .episode-public-art{aspect-ratio:16/9}
 
 .watch-card-art img,.watch-upnext img,.continue-episode-art img{
  object-fit:cover;object-position:center
