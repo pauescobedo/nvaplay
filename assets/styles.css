@@ -1513,3 +1513,5 @@ html:not(.tv-mode) .watch-page .watch-stage.side-controls .watch-upnext{
 #episodes-public .vertical-episodes .episode-air-date{line-height:1.45;margin:0;white-space:normal}
 #episodes-public .vertical-episodes .episode-duration{display:block;margin-top:6px}
 #episodes-public .vertical-episodes .episode-public-art:disabled{cursor:default}
+
+#episodes-public .vertical-episodes .episode-horizontal .episode-public-art{aspect-ratio:16/9}

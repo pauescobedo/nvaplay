@@ -308,7 +308,7 @@ function toggleCarouselPlayback(button){
 }
 function isSummerSound(id){return /^summer-sound-\d+$/.test(id)}
 function episodeNumberLabel(e,t){
- return (isSummerSound(t?.id||e.title_id)?'Actuación ':'Episodio ')+e.number;
+ return (isSummerSound(t?.id||e.title_id)?'Actuación ':'Episodio ')+(e.number_label||e.number);
 }
 function episodeName(e){
  return String(e.title||'').replace(/^[✪★☆⭐🌟]+\s*/u,'').replace(/^Episodio\s+\d+\s*[-–·:]\s*/i,'');
@@ -330,7 +330,7 @@ function episodeAirDate(t,e){
  const label=release?'Estreno el '+airDateFormat.format(time)+(hour==='00:00'?'':' a las '+hour):airDateFormat.format(time);
  return '<time class="episode-air-date" datetime="'+esc(value)+'">'+esc(label)+'</time>';
 }
-function episodeCards(t){const episodes=t.episodeDetails?.length?t.episodeDetails:(t.episodes||[]).map((title,i)=>({title,number:i+1}));let lastWeek=0;return episodes.map((e,index)=>{const week=[5,11,18,23].filter(end=>Number(e.number)>end).length+1;const heading=t.id==='summer-sound-4'&&week!==lastWeek?'<h2 class="episode-group">Actuaciones Semana '+week+'</h2>':'';lastWeek=week;const playable=canPlay(t)&&episodeReady(e);const highlighted=!!e.featured||/^[✪★☆⭐🌟]+\s*/u.test(e.title||"");return heading+'<article class="episode-public" id="episode-'+esc(e.id)+'"><button type="button" class="episode-public-art" '+(t.upcoming||t.premiere_at||e.upcoming||e.premiere_at?'disabled':playable?'data-episode="'+esc(e.id)+'" data-title="'+esc(t.id)+'"':user?'data-episode-unavailable':'disabled')+' aria-label="Ver: '+esc(episodeLabel(e,t))+'">'+(e.backdrop&&/^https?:\/\//.test(e.backdrop)?'<img src="'+esc(e.backdrop)+'" alt="" loading="lazy">':'<span class="episode-placeholder">'+svgIcon('series')+'</span>')+(playable?'<span class="episode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg></span>':'')+'</button><div class="episode-public-copy">'+'<h3>'+(highlighted?'<span class="episode-title-star" role="img" aria-label="Destacado">★</span>':'')+episodeTitleMarkup(e,t)+'</h3><div class="episode-public-description">'+episodeAirDate(t,e)+episodeDescription(e,index)+(e.upcoming?'<strong class="eyebrow">Próximamente</strong>':t.vertical?'':premiereCountdown(e.premiere_at,false))+'</div>'+(e.duration?'<small class="episode-duration">'+esc(minutesLabel(e.duration))+'</small>':'')+'</div></article>'}).join('')}
+function episodeCards(t){const episodes=t.episodeDetails?.length?t.episodeDetails:(t.episodes||[]).map((title,i)=>({title,number:i+1}));let lastWeek=0;return episodes.map((e,index)=>{const week=[5,11,18,23].filter(end=>Number(e.number)>end).length+1;const heading=t.id==='summer-sound-4'&&week!==lastWeek?'<h2 class="episode-group">Actuaciones Semana '+week+'</h2>':'';lastWeek=week;const playable=canPlay(t)&&episodeReady(e);const highlighted=!!e.featured||/^[✪★☆⭐🌟]+\s*/u.test(e.title||"");return heading+'<article class="episode-public'+(e.horizontal_episode?' episode-horizontal':'')+'" id="episode-'+esc(e.id)+'"><button type="button" class="episode-public-art" '+(t.upcoming||t.premiere_at||e.upcoming||e.premiere_at?'disabled':playable?'data-episode="'+esc(e.id)+'" data-title="'+esc(t.id)+'"':user?'data-episode-unavailable':'disabled')+' aria-label="Ver: '+esc(episodeLabel(e,t))+'">'+(e.backdrop&&/^https?:\/\//.test(e.backdrop)?'<img src="'+esc(e.backdrop)+'" alt="" loading="lazy">':'<span class="episode-placeholder">'+svgIcon('series')+'</span>')+(playable?'<span class="episode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg></span>':'')+'</button><div class="episode-public-copy">'+'<h3>'+(highlighted?'<span class="episode-title-star" role="img" aria-label="Destacado">★</span>':'')+episodeTitleMarkup(e,t)+'</h3><div class="episode-public-description">'+episodeAirDate(t,e)+episodeDescription(e,index)+(e.upcoming?'<strong class="eyebrow">Próximamente</strong>':t.vertical?'':premiereCountdown(e.premiere_at,false))+'</div>'+(e.duration?'<small class="episode-duration">'+esc(minutesLabel(e.duration))+'</small>':'')+'</div></article>'}).join('')}
 
 function episodeDescription(episode,index){
  if(!episode.description?.trim())return '';
@@ -1107,7 +1107,7 @@ function play(url,t=null,episodeId=null,options={}){
  const v=document.createElement(drive||yt&&/^[\w-]{11}$/.test(yt)?'iframe':'video');
  if(v.tagName==='IFRAME'){v.src=drive?'https://drive.google.com/file/d/'+drive+'/preview':'https://www.youtube-nocookie.com/embed/'+yt+'?autoplay=1';v.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';v.allowFullscreen=true;v.title=title}else{v.controls=false;v.autoplay=false;v.preload="auto";v.playsInline=true;v.setAttribute('webkit-playsinline','');v.src=url}
  const stage=document.createElement('div');stage.className='watch-stage';stage.append(v);
- if(t?.vertical&&!options.trailer)stage.classList.add('vertical-series');
+ if(t?.vertical&&!episode?.horizontal_episode&&!options.trailer)stage.classList.add('vertical-series');
  const mobileWatch=matchMedia('(max-width:760px), (pointer:coarse)').matches;
  if(mobileWatch&&v.tagName==='VIDEO')installWatchFrameSignal(v,stage,d);
  const premiere=installPremiere(v,d,options);
