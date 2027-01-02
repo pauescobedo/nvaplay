@@ -1515,3 +1515,7 @@ html:not(.tv-mode) .watch-page .watch-stage.side-controls .watch-upnext{
 #episodes-public .vertical-episodes .episode-public-art:disabled{cursor:default}
 
 #episodes-public .vertical-episodes .episode-horizontal .episode-public-art{aspect-ratio:16/9}
+
+.watch-card-art img,.watch-upnext img,.continue-episode-art img{
+ object-fit:cover;object-position:center
+}

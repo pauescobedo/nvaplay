@@ -1182,7 +1182,7 @@ function play(url,t=null,episodeId=null,options={}){
 
  const next=nextItems[0];if(v.tagName==='VIDEO'&&next&&canPlay(next.t)&&(next.e?next.e.hasVideo:next.t.hasVideo)){const panel=document.createElement('aside');panel.className='watch-upnext';panel.innerHTML='<button type="button" class="watch-next-art" aria-label="Ver siguiente"><img src="'+esc(horizontalEpisodeArt(next.t,next.e))+'" alt=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg></button><div><small>'+(options.trailer?(continuingAfterTrailer?'Seguir viendo':'Ver ahora'):'A continuación')+'</small><h2>'+esc(next.e?episodeLabel(next.e,next.t):next.t.title)+'</h2><p>'+esc(next.e?.description||next.t.description||'')+'</p></div>';panel.querySelector('button').onclick=async()=>{closePage();requestPlayback(next.t,next.e?.id,false,false,options.returnHash)};stage.append(panel);const update=()=>panel.classList.toggle('visible',Number.isFinite(v.duration)&&v.duration>0&&v.duration-v.currentTime<=8);v.addEventListener('timeupdate',update);v.addEventListener('ended',update);}
  const introDuration=Number(episode?.intro_duration??t?.introDuration??0);
- if(v.tagName==='VIDEO'&&!options.trailer&&t?.category==='Series'&&episode&&episode.intro_start!=null&&introDuration>0){
+ if(v.tagName==='VIDEO'&&!options.trailer&&t?.category==='Series'&&!t.vertical&&episode&&episode.intro_start!=null&&introDuration>0){
  const start=Number(episode.intro_start),end=start+introDuration;if(Number.isFinite(start)&&start>=0&&Number.isFinite(end)){
  installIntroSkip(v,stage,start,end,d);
  }}
