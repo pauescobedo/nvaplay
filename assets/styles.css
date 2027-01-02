@@ -1490,7 +1490,7 @@ html:not(.tv-mode) .watch-page .watch-stage.side-controls .watch-upnext{
 .watch-page .side-controls:has(.watch-next-toggle) .watch-heading{max-width:max(0px,calc(100% - var(--side-space) - 66px))}
 
 .vertical-episodes{
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
  gap:32px clamp(14px,1.8vw,30px);align-items:start
 }
 #episodes-public .vertical-episodes .episode-public{
@@ -1506,7 +1506,6 @@ html:not(.tv-mode) .watch-page .watch-stage.side-controls .watch-upnext{
 .vertical-episodes .premiere-countdown{display:flex;justify-content:space-between;gap:3px;flex-wrap:wrap}
 .vertical-episodes .premiere-countdown strong{font-size:clamp(16px,1.5vw,24px)}
 .vertical-episodes .premiere-countdown small{font-size:10px}
-@media(max-width:1050px){.vertical-episodes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:660px){.vertical-episodes{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}}
 
 #episodes-public .vertical-episodes{padding-top:18px}
