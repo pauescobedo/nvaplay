@@ -100,7 +100,7 @@ function artworkTheme(t){
 function horizontalEpisodeArt(t,episode){
  const source=episode?.backdrop||artPath(t);
  if(!t?.vertical||!episode?.backdrop||!/^https:\/\/images\.nvaplay\.es\/api\/images\/[a-f0-9]{64}\.(?:webp|jpg|png)$/i.test(source))return source;
- return source+'?frame=landscape&crop=2';
+ return source+'?frame=landscape&crop=3';
 }
 function artPath(t,poster=false) {
  const officialPoster = /^https:\/\//.test(t.art?.poster || '') ? t.art.poster : '';

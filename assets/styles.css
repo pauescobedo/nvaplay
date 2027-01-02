@@ -1516,5 +1516,5 @@ html:not(.tv-mode) .watch-page .watch-stage.side-controls .watch-upnext{
 
 
 .watch-card-art img,.watch-upnext img,.continue-episode-art img,.episode-public-art img{
- object-fit:cover;object-position:center 60%
+ object-fit:cover;object-position:center 75%
 }
